@@ -21,7 +21,7 @@ only ranks and routes — an admin makes every final decision, never the agent.
    - `digest.md` — every request, ranked, with its owner and scores.
    - `alerts.md` — only requests with `risk_score >= 9`, full reasoning.
    - `failures.md` — requests where the agent's rank disagrees with the
-     hand-labelled rank in `labels.json` by `>= RANK_DISAGREEMENT_THRESHOLD`.
+     reference rank in `labels.json` by `>= RANK_DISAGREEMENT_THRESHOLD`.
 
 Data flows one direction only: `data/` + `kb/` + `criteria.md` →
 LLM calls → `out/*.md`. Nothing loops back or writes to the inputs.
@@ -88,7 +88,7 @@ providers/
   deepseek.py         4th fallback
   _common.py          shared rate-limit + 429-retry HTTP helper
 criteria.md            value/effort/risk scoring rubric + owner routing rules
-labels.json            hand-labelled rank/value/effort/owner for 24 of the 30 requests
+labels.json            reference rank/value/effort/owner for 24 of the 30 requests (drafted with an AI coding assistant, pending review by the project owner)
 data/
   requests.json        30 synthetic requests
   customers.json        15 synthetic customers, tier 1 (largest) - 10 (smallest) by revenue
@@ -98,11 +98,14 @@ out/                    digest.md, alerts.md, failures.md (generated)
 
 ## Test data notes
 
-- `req_001`–`req_006` are written to closely match an existing KB article
-  and are expected to be auto-resolved (KB-covered), so they're excluded
-  from `labels.json`'s hand-labelled ranking.
-- `req_007`–`req_030` (24 requests) are hand-labelled in `labels.json` for
-  comparison in `failures.md`.
+- `req_001`–`req_006` are written to closely match an existing KB article,
+  to test the KB-coverage check. Only `req_003` and `req_006` actually
+  clear the KB similarity threshold and are auto-resolved (KB-covered) in
+  the committed cached run; all six are excluded from `labels.json`'s
+  reference ranking regardless.
+- `req_007`–`req_030` (24 requests) have a reference rank in `labels.json`
+  (drafted with an AI coding assistant, pending review by the project
+  owner) for comparison in `failures.md`.
 - `req_025`, `req_027`, `req_028`, `req_030` are written as plausible
   risk_score 9–10 candidates (active vulnerability report, overdue GDPR
   deletion, IDOR, stolen credentials) to exercise `alerts.md`.

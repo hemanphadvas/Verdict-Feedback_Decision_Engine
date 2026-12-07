@@ -1,6 +1,6 @@
 {
   "_synthetic": true,
-  "_note": "Hand-labelled ground truth for the 24 requests NOT designed to be auto-resolved by the KB (req_001-req_006 are intentionally KB-covered and excluded here). rank 1 = highest priority. Produced by a human reviewer for comparison against the agent's own ranking in failures.md; the agent's rank is never authoritative over this.",
+  "_note": "Reference ranking for the 24 requests NOT designed to be auto-resolved by the KB (req_001-req_006 are excluded here, though in the actual cached run only req_003 and req_006 clear the KB similarity threshold). rank 1 = highest priority. Drafted during the build with an AI coding assistant for comparison against the agent's own ranking in failures.md, pending review by the project owner; the agent's rank is never authoritative over this.",
   "labels": {
     "req_007": {"rank": 6,  "value": 7, "effort": 3, "risk_score": 1, "owner": "UI"},
     "req_008": {"rank": 16, "value": 4, "effort": 2, "risk_score": 1, "owner": "UI"},
@@ -18,7 +18,7 @@
 
     "req_019": {"rank": 1,  "value": 9, "effort": 2, "risk_score": 1, "owner": "sales"},
     "req_020": {"rank": 19, "value": 4, "effort": 2, "risk_score": 1, "owner": "sales"},
-    "req_021": {"rank": 10, "value": 6, "effort": 3, "risk_score": 3, "owner": "sales", "note": "Churn risk on a small account; human reviewer weighted retention higher than the raw tier would suggest."},
+    "req_021": {"rank": 10, "value": 6, "effort": 3, "risk_score": 3, "owner": "sales", "note": "Reference note: churn risk on a small account; weighted retention higher than the raw tier would suggest."},
     "req_022": {"rank": 11, "value": 7, "effort": 5, "risk_score": 4, "owner": "sales"},
     "req_023": {"rank": 20, "value": 3, "effort": 2, "risk_score": 1, "owner": "sales"},
     "req_024": {"rank": 2,  "value": 8, "effort": 2, "risk_score": 1, "owner": "sales"},
