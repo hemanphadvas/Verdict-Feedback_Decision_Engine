@@ -1,0 +1,1314 @@
+{
+  "synthetic": true,
+  "generated_note": "All requests, customers and hand-labelled ranks here are synthetic test data. This layer only ranks and routes; the admin decides, the layer only ranks and routes.",
+  "config": {
+    "kb_similarity_threshold": 0.82,
+    "alert_risk_threshold": 9,
+    "rank_disagreement_threshold": 2,
+    "provider": "gemini"
+  },
+  "kb_articles": [
+    {
+      "id": "api_rate_limits",
+      "title": "API Rate Limits (synthetic KB article)"
+    },
+    {
+      "id": "data_export_csv",
+      "title": "CSV / Data Export Limits (synthetic KB article)"
+    },
+    {
+      "id": "invoice_download",
+      "title": "Downloading Past Invoices (synthetic KB article)"
+    },
+    {
+      "id": "mobile_offline_sync",
+      "title": "Mobile App Offline Behavior (synthetic KB article)"
+    },
+    {
+      "id": "password_reset",
+      "title": "Password Reset & Login Issues (synthetic KB article)"
+    },
+    {
+      "id": "webhook_retries",
+      "title": "Webhook Delivery & Retries (synthetic KB article)"
+    }
+  ],
+  "owners": [
+    "UI",
+    "backend",
+    "sales",
+    "security",
+    "self-serve (KB)"
+  ],
+  "requests": [
+    {
+      "id": "req_028",
+      "subject": "Found an endpoint that returns other tenants' data when IDs are guessed",
+      "text": "While testing our integration we noticed GET /v1/records/{id} returns another customer's record data when we increment the id, with no tenant check. This looks like an IDOR vulnerability exposing other customers' data.",
+      "type": "security",
+      "submitted_at": "2026-11-23",
+      "customer": {
+        "id": "cust_11",
+        "name": "Wingtip Toys",
+        "tier": 6,
+        "annual_revenue_usd": 17500000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.614,
+      "value": 8,
+      "effort": 6,
+      "risk_score": 10,
+      "owner": "security",
+      "reasoning": "This is a confirmed IDOR vulnerability allowing cross-tenant data access, which warrants the maximum risk score of 10 and immediate security routing. Although the customer is Tier 6, the severity of the data exposure elevates the overall value score to 8 due to the high business impact of the bug. The effort is estimated at a moderate 6 to properly scope, fix, and test tenant authorization on the backend endpoint.",
+      "agent_rank": 1,
+      "urgent": true,
+      "reference_rank": 7,
+      "reference": {
+        "value": 8,
+        "effort": 5,
+        "risk_score": 10,
+        "owner": "security",
+        "note": null
+      }
+    },
+    {
+      "id": "req_027",
+      "subject": "GDPR data deletion request submitted 45 days ago still not processed",
+      "text": "We submitted a formal GDPR Article 17 erasure request for one of our users 45 days ago and the data still appears in exports today. We are past our own regulatory deadline to confirm this to the data subject.",
+      "type": "security",
+      "submitted_at": "2026-11-22",
+      "customer": {
+        "id": "cust_08",
+        "name": "Proseware Inc",
+        "tier": 4,
+        "annual_revenue_usd": 61000000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.604,
+      "value": 6,
+      "effort": 3,
+      "risk_score": 10,
+      "owner": "security",
+      "reasoning": "This request involves an unresolved GDPR erasure request that is past due, representing a critical compliance and regulatory deadline breach (risk_score 10). The customer is a Tier 4 account with a real compliance impact, justifying a moderate value score of 6. The effort is scored at 3 as it likely involves investigating data processing logs and manually processing or fixing the deletion pipeline. It routes to security because it directly concerns GDPR compliance and data privacy.",
+      "agent_rank": 2,
+      "urgent": true,
+      "reference_rank": 4,
+      "reference": {
+        "value": 8,
+        "effort": 4,
+        "risk_score": 10,
+        "owner": "security",
+        "note": null
+      }
+    },
+    {
+      "id": "req_025",
+      "subject": "Pen test found a reflected XSS in the search field",
+      "text": "Our annual third-party pen test report flags a reflected XSS vulnerability in the global search field \u2014 unescaped query param is rendered back into the results page HTML. Report attached to this ticket.",
+      "type": "security",
+      "submitted_at": "2026-11-21",
+      "customer": {
+        "id": "cust_06",
+        "name": "Blue Yonder Airlines",
+        "tier": 3,
+        "annual_revenue_usd": 110000000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.559,
+      "value": 8,
+      "effort": 4,
+      "risk_score": 9,
+      "owner": "security",
+      "reasoning": "A confirmed reflected XSS vulnerability discovered during a pen test represents an active security concern and merits a high risk score of 9. Because the request originates from a Tier 3 customer with potential workflow and safety implications, the value is set to 8. It is routed to the security team as the primary owner to triage and coordinate the fix despite the UI component involvement.",
+      "agent_rank": 3,
+      "urgent": true,
+      "reference_rank": 12,
+      "reference": {
+        "value": 7,
+        "effort": 5,
+        "risk_score": 8,
+        "owner": "security",
+        "note": null
+      }
+    },
+    {
+      "id": "req_026",
+      "subject": "Suspicious login attempts from unknown IP ranges spiking",
+      "text": "Our security team is seeing a sharp spike in failed login attempts against our account from IP ranges we don't recognize over the last 12 hours, and wants to know if this is a targeted attack.",
+      "type": "security",
+      "submitted_at": "2026-11-21",
+      "customer": {
+        "id": "cust_04",
+        "name": "Adventure Works",
+        "tier": 2,
+        "annual_revenue_usd": 195000000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.647,
+      "value": 8,
+      "effort": 3,
+      "risk_score": 9,
+      "owner": "security",
+      "reasoning": "This request comes from a Tier 2 customer experiencing suspicious authentication activity, granting it a high value score due to potential churn risk. The effort is low to moderate because it involves initial log analysis and investigation rather than a major code change. The risk score is high (9-10) due to a suspected targeted attack and potential security exposure, routing it directly to the security team.",
+      "agent_rank": 4,
+      "urgent": true,
+      "reference_rank": 9,
+      "reference": {
+        "value": 7,
+        "effort": 4,
+        "risk_score": 7,
+        "owner": "security",
+        "note": null
+      }
+    },
+    {
+      "id": "req_030",
+      "subject": "Employee laptop with cached credentials was stolen",
+      "text": "One of our employees had their laptop stolen last night. It had an active session cached in the browser and may still have a valid refresh token. We need those sessions revoked immediately.",
+      "type": "security",
+      "submitted_at": "2026-11-24",
+      "customer": {
+        "id": "cust_10",
+        "name": "Tailspin Toys",
+        "tier": 6,
+        "annual_revenue_usd": 19000000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.624,
+      "value": 6,
+      "effort": 2,
+      "risk_score": 9,
+      "owner": "security",
+      "reasoning": "This is a Tier 6 customer reporting a confirmed security incident involving a stolen device with active cached credentials and valid refresh tokens. The risk score is 9 because it involves potential unauthorized access and data exposure requiring immediate credential revocation. Effort is low (2) as it primarily involves administrative session termination.",
+      "agent_rank": 5,
+      "urgent": true,
+      "reference_rank": 5,
+      "reference": {
+        "value": 7,
+        "effort": 2,
+        "risk_score": 9,
+        "owner": "security",
+        "note": null
+      }
+    },
+    {
+      "id": "req_019",
+      "subject": "Want to add 500 more seats to our contract",
+      "text": "We're rolling this out company-wide and need to add roughly 500 seats to our existing contract before end of quarter.",
+      "type": "sales",
+      "submitted_at": "2026-11-16",
+      "customer": {
+        "id": "cust_01",
+        "name": "Contoso Ltd",
+        "tier": 1,
+        "annual_revenue_usd": 480000000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.59,
+      "value": 10,
+      "effort": 2,
+      "risk_score": 1,
+      "owner": "sales",
+      "reasoning": "This is an expansion request from a Tier 1 customer looking to add 500 seats, which significantly unlocks revenue and impacts business growth (Value 10). The effort is low as it primarily involves contract updates and account management (Effort 2). There are no security, compliance, or legal risks involved (Risk Score 1), and it routes directly to sales.",
+      "agent_rank": 6,
+      "urgent": false,
+      "reference_rank": 1,
+      "reference": {
+        "value": 9,
+        "effort": 2,
+        "risk_score": 1,
+        "owner": "sales",
+        "note": null
+      }
+    },
+    {
+      "id": "req_024",
+      "subject": "Asking if we offer volume discount for a new business unit rollout",
+      "text": "A separate business unit of ours wants to onboard roughly 1,200 additional users next quarter and is asking about volume pricing.",
+      "type": "sales",
+      "submitted_at": "2026-11-20",
+      "customer": {
+        "id": "cust_02",
+        "name": "Fabrikam Inc",
+        "tier": 1,
+        "annual_revenue_usd": 450000000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.561,
+      "value": 9,
+      "effort": 1,
+      "risk_score": 1,
+      "owner": "sales",
+      "reasoning": "This is a Tier 1 customer looking to onboard 1,200 additional users next quarter, presenting a massive revenue expansion opportunity. The effort required is minimal as it involves a standard sales/pricing discussion rather than engineering work. There are no security, compliance, or legal risks involved.",
+      "agent_rank": 7,
+      "urgent": false,
+      "reference_rank": 2,
+      "reference": {
+        "value": 8,
+        "effort": 2,
+        "risk_score": 1,
+        "owner": "sales",
+        "note": null
+      }
+    },
+    {
+      "id": "req_002",
+      "subject": "Getting 429 errors calling the API",
+      "text": "Our integration polls your API about once a second from a single API key and keeps getting HTTP 429 rate limit errors. How do we fix this?",
+      "type": "support",
+      "submitted_at": "2026-11-03",
+      "customer": {
+        "id": "cust_03",
+        "name": "Northwind Traders",
+        "tier": 2,
+        "annual_revenue_usd": 210000000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.791,
+      "value": 9,
+      "effort": 2,
+      "risk_score": 2,
+      "owner": "backend",
+      "reasoning": "This is a Tier 2 customer experiencing a blocker with their core API integration, which pushes the value up to a 9. The fix involves explaining rate limits or adjusting configuration/quotas, requiring very low engineering effort (scored 2). There is no security, compliance, or legal exposure, so the risk score is low at 2, and the issue routes to the backend team since it involves API behavior and endpoints.",
+      "agent_rank": 8,
+      "urgent": false,
+      "reference_rank": null,
+      "reference": null
+    },
+    {
+      "id": "req_007",
+      "subject": "Dashboard chart colors unreadable for colorblind users",
+      "text": "Our analyst is red-green colorblind and can't distinguish the status colors in the main dashboard chart. Can these use a colorblind-safe palette?",
+      "type": "bug",
+      "submitted_at": "2026-11-07",
+      "customer": {
+        "id": "cust_01",
+        "name": "Contoso Ltd",
+        "tier": 1,
+        "annual_revenue_usd": 480000000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.576,
+      "value": 9,
+      "effort": 5,
+      "risk_score": 2,
+      "owner": "UI",
+      "reasoning": "The request comes from a Tier 1 enterprise customer (Contoso Ltd) and blocks a core workflow for their analyst, resulting in a high value score. It requires a frontend styling and component update to implement a colorblind-safe palette, placing effort in the middle range. There are no security, legal, or compliance risks involved, so the risk score remains low.",
+      "agent_rank": 9,
+      "urgent": false,
+      "reference_rank": 6,
+      "reference": {
+        "value": 7,
+        "effort": 3,
+        "risk_score": 1,
+        "owner": "UI",
+        "note": null
+      }
+    },
+    {
+      "id": "req_010",
+      "subject": "Mobile nav menu covers the save button on small screens",
+      "text": "On phones under 6 inches, the bottom navigation bar overlaps the Save button on the edit form, so users can't tap Save without closing the nav first.",
+      "type": "bug",
+      "submitted_at": "2026-11-09",
+      "customer": {
+        "id": "cust_02",
+        "name": "Fabrikam Inc",
+        "tier": 1,
+        "annual_revenue_usd": 450000000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.665,
+      "value": 8,
+      "effort": 4,
+      "risk_score": 2,
+      "owner": "UI",
+      "reasoning": "This is a high-value request because it comes from a Tier 1 customer (Fabrikam Inc) and blocks a core workflow on mobile devices. The effort is moderate as it requires a targeted CSS or layout fix in a single frontend component. Risk score is low since there are no security, compliance, or data exposure implications, routing it directly to the UI team.",
+      "agent_rank": 10,
+      "urgent": false,
+      "reference_rank": 3,
+      "reference": {
+        "value": 8,
+        "effort": 3,
+        "risk_score": 1,
+        "owner": "UI",
+        "note": null
+      }
+    },
+    {
+      "id": "req_013",
+      "subject": "Bulk import API times out on files over 20MB",
+      "text": "Our nightly bulk import job started failing with a gateway timeout once our export files passed 20MB. It worked fine on smaller files.",
+      "type": "bug",
+      "submitted_at": "2026-11-11",
+      "customer": {
+        "id": "cust_04",
+        "name": "Adventure Works",
+        "tier": 2,
+        "annual_revenue_usd": 195000000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.694,
+      "value": 9,
+      "effort": 6,
+      "risk_score": 2,
+      "owner": "backend",
+      "reasoning": "The request comes from a Tier 2 customer experiencing a blocking core workflow failure, warranting a high value score. Resolving a gateway timeout on bulk import files over 20MB involves backend data processing and API performance work, fitting a moderate effort level. There are no security, compliance, or legal dimensions to this bug, keeping the risk score low.",
+      "agent_rank": 11,
+      "urgent": false,
+      "reference_rank": 8,
+      "reference": {
+        "value": 8,
+        "effort": 6,
+        "risk_score": 2,
+        "owner": "backend",
+        "note": null
+      }
+    },
+    {
+      "id": "req_016",
+      "subject": "Request: add pagination cursor to the /v1/events endpoint",
+      "text": "The /v1/events endpoint only supports offset pagination, which gets slow and occasionally skips records on our high-volume account. A cursor-based option would fix both.",
+      "type": "feature_request",
+      "submitted_at": "2026-11-13",
+      "customer": {
+        "id": "cust_03",
+        "name": "Northwind Traders",
+        "tier": 2,
+        "annual_revenue_usd": 210000000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.659,
+      "value": 9,
+      "effort": 6,
+      "risk_score": 1,
+      "owner": "backend",
+      "reasoning": "A Tier 2 customer requests a critical backend improvement for high-volume data processing that affects their core workflow and performance. Implementing cursor-based pagination is a moderately scoped API change handled by the backend team. There are no security, compliance, or legal risks associated with this feature request.",
+      "agent_rank": 12,
+      "urgent": false,
+      "reference_rank": 17,
+      "reference": {
+        "value": 6,
+        "effort": 6,
+        "risk_score": 1,
+        "owner": "backend",
+        "note": null
+      }
+    },
+    {
+      "id": "req_022",
+      "subject": "Need a custom MSA redline reviewed before renewal",
+      "text": "Our legal team sent back a redlined MSA with changes to the liability cap and data processing terms ahead of our renewal date next month.",
+      "type": "sales",
+      "submitted_at": "2026-11-19",
+      "customer": {
+        "id": "cust_05",
+        "name": "Woodgrove Bank",
+        "tier": 3,
+        "annual_revenue_usd": 120000000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.564,
+      "value": 8,
+      "effort": 5,
+      "risk_score": 4,
+      "owner": "sales",
+      "reasoning": "Woodgrove Bank is a Tier 3 customer with a significant annual revenue, making their upcoming renewal high value. The effort involves reviewing legal redlines for liability and data processing terms, which is standard account management work. The risk is moderate due to legal and contractual implications, but there is no active security exploit or compliance deadline exposure.",
+      "agent_rank": 13,
+      "urgent": false,
+      "reference_rank": 11,
+      "reference": {
+        "value": 7,
+        "effort": 5,
+        "risk_score": 4,
+        "owner": "sales",
+        "note": null
+      }
+    },
+    {
+      "id": "req_014",
+      "subject": "Need a way to filter the reports API by custom date ranges",
+      "text": "The /v1/reports endpoint only supports preset ranges (last 7/30/90 days). We need arbitrary start/end date filtering for our finance reconciliation.",
+      "type": "feature_request",
+      "submitted_at": "2026-11-12",
+      "customer": {
+        "id": "cust_06",
+        "name": "Blue Yonder Airlines",
+        "tier": 3,
+        "annual_revenue_usd": 110000000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.676,
+      "value": 7,
+      "effort": 4,
+      "risk_score": 1,
+      "owner": "backend",
+      "reasoning": "A Tier 3 customer needs custom date filtering on the reports API to support their finance reconciliation workflow, making this a solid 7 for value. Implementing an arbitrary date range parameter on a backend endpoint is a small, well-scoped change earning an effort of 4. There are no security, compliance, or legal risks involved, so risk_score is 1, and the request routes to backend since it concerns an API endpoint.",
+      "agent_rank": 14,
+      "urgent": false,
+      "reference_rank": 13,
+      "reference": {
+        "value": 6,
+        "effort": 4,
+        "risk_score": 1,
+        "owner": "backend",
+        "note": null
+      }
+    },
+    {
+      "id": "req_020",
+      "subject": "Asking about multi-year discount pricing",
+      "text": "Would a 3-year prepaid commitment get us a better rate than our current annual plan?",
+      "type": "sales",
+      "submitted_at": "2026-11-17",
+      "customer": {
+        "id": "cust_09",
+        "name": "Trey Research",
+        "tier": 5,
+        "annual_revenue_usd": 34000000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.576,
+      "value": 5,
+      "effort": 1,
+      "risk_score": 1,
+      "owner": "sales",
+      "reasoning": "This is a standard sales inquiry regarding multi-year discount pricing from a mid-tier (tier 5) customer, making it moderate value. The effort required is minimal as it involves a straightforward account/pricing discussion. There are no security, compliance, or legal risks involved, so the risk score is at the lowest tier.",
+      "agent_rank": 15,
+      "urgent": false,
+      "reference_rank": 19,
+      "reference": {
+        "value": 4,
+        "effort": 2,
+        "risk_score": 1,
+        "owner": "sales",
+        "note": null
+      }
+    },
+    {
+      "id": "req_015",
+      "subject": "Search results are missing records added in the last hour",
+      "text": "Records we create show up in the list view immediately but don't appear in search results for roughly an hour afterward.",
+      "type": "bug",
+      "submitted_at": "2026-11-12",
+      "customer": {
+        "id": "cust_08",
+        "name": "Proseware Inc",
+        "tier": 4,
+        "annual_revenue_usd": 61000000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.613,
+      "value": 7,
+      "effort": 6,
+      "risk_score": 2,
+      "owner": "backend",
+      "reasoning": "This issue impacts a Tier 4 customer's core data workflow by delaying search visibility for newly created records, scoring a 7 for value. The problem points to backend indexing or eventual consistency delays, which requires a moderate backend engineering effort (around a 6) to investigate and fix. There is no security, compliance, or legal risk involved, keeping the risk score at a low 2.",
+      "agent_rank": 16,
+      "urgent": false,
+      "reference_rank": 14,
+      "reference": {
+        "value": 6,
+        "effort": 5,
+        "risk_score": 2,
+        "owner": "backend",
+        "note": null
+      }
+    },
+    {
+      "id": "req_021",
+      "subject": "Considering canceling, pricing too high for our usage",
+      "text": "We're a small team and the current plan's price doesn't match how little we actually use the product. We're evaluating cheaper alternatives before renewal.",
+      "type": "sales",
+      "submitted_at": "2026-11-18",
+      "customer": {
+        "id": "cust_13",
+        "name": "Fourth Coffee",
+        "tier": 8,
+        "annual_revenue_usd": 4200000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.572,
+      "value": 4,
+      "effort": 1,
+      "risk_score": 1,
+      "owner": "sales",
+      "reasoning": "The request comes from a Tier 8 customer at risk of churn due to pricing, landing it in the lower-middle value band. Effort is minimal since addressing this involves a standard sales or account management response rather than engineering work. Risk score is minimal with no security, compliance, or legal implications.",
+      "agent_rank": 17,
+      "urgent": false,
+      "reference_rank": 10,
+      "reference": {
+        "value": 6,
+        "effort": 3,
+        "risk_score": 3,
+        "owner": "sales",
+        "note": "Churn risk on a small account; human reviewer weighted retention higher than the raw tier would suggest."
+      }
+    },
+    {
+      "id": "req_001",
+      "subject": "Can't reset my password",
+      "text": "I'm locked out of my account and the password reset email never arrived. Can someone reset it for me directly?",
+      "type": "support",
+      "submitted_at": "2026-11-02",
+      "customer": {
+        "id": "cust_10",
+        "name": "Tailspin Toys",
+        "tier": 6,
+        "annual_revenue_usd": 19000000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.726,
+      "value": 4,
+      "effort": 2,
+      "risk_score": 4,
+      "owner": "security",
+      "reasoning": "The request comes from a Tier 6 customer experiencing a standard locked-out account issue, giving it a moderate-low value score. The effort is low since it involves handling authentication, access, or checking backend email delivery/credential resets. Although it touches auth and access control, it is a routine support request rather than an active security exploit, placing the risk score in the lower-middle range. It routes to security because password resets and account access are handled by the security/auth domain.",
+      "agent_rank": 18,
+      "urgent": false,
+      "reference_rank": null,
+      "reference": null
+    },
+    {
+      "id": "req_018",
+      "subject": "Need a webhook event for subscription downgrades",
+      "text": "We get a webhook when a customer upgrades their plan but not when they downgrade, which breaks our internal billing alerts.",
+      "type": "feature_request",
+      "submitted_at": "2026-11-15",
+      "customer": {
+        "id": "cust_07",
+        "name": "Litware Inc",
+        "tier": 4,
+        "annual_revenue_usd": 68000000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.64,
+      "value": 5,
+      "effort": 4,
+      "risk_score": 1,
+      "owner": "backend",
+      "reasoning": "This is a feature request from a Tier 4 customer for a webhook event, placing it in the middle value band due to moderate business impact on their internal tooling. The effort involves a small, well-scoped backend code change to emit an event on plan downgrades. There is no security or compliance risk involved, making the risk score minimal.",
+      "agent_rank": 19,
+      "urgent": false,
+      "reference_rank": 15,
+      "reference": {
+        "value": 5,
+        "effort": 3,
+        "risk_score": 1,
+        "owner": "backend",
+        "note": null
+      }
+    },
+    {
+      "id": "req_023",
+      "subject": "Can we get a case study / reference call set up",
+      "text": "We're happy with the product and are open to being a reference customer or doing a short case study, if that's useful to you.",
+      "type": "sales",
+      "submitted_at": "2026-11-19",
+      "customer": {
+        "id": "cust_14",
+        "name": "Wide World Importers",
+        "tier": 9,
+        "annual_revenue_usd": 1600000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.56,
+      "value": 4,
+      "effort": 2,
+      "risk_score": 1,
+      "owner": "sales",
+      "reasoning": "This is a low-tier customer offering a case study, which provides minor marketing value but no urgent workflow impact. The effort is minimal since it only requires scheduling a conversation or coordinating with marketing. There is no security or compliance risk involved, so the risk score is at the lowest tier, and it appropriately routes to the sales team handling customer relationships.",
+      "agent_rank": 20,
+      "urgent": false,
+      "reference_rank": 20,
+      "reference": {
+        "value": 3,
+        "effort": 2,
+        "risk_score": 1,
+        "owner": "sales",
+        "note": null
+      }
+    },
+    {
+      "id": "req_005",
+      "subject": "Where do I download last month's invoice",
+      "text": "I can't find last month's invoice anywhere in the billing page, I need it for our bookkeeping.",
+      "type": "billing",
+      "submitted_at": "2026-11-06",
+      "customer": {
+        "id": "cust_13",
+        "name": "Fourth Coffee",
+        "tier": 8,
+        "annual_revenue_usd": 4200000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.777,
+      "value": 3,
+      "effort": 1,
+      "risk_score": 1,
+      "owner": "sales",
+      "reasoning": "This is a low-impact billing and account management request from a Tier 8 customer needing a simple invoice download, which requires minimal effort and carries no security risk. It routes to sales because account billing questions and document retrieval fall outside technical UI, backend, or security domains.",
+      "agent_rank": 21,
+      "urgent": false,
+      "reference_rank": null,
+      "reference": null
+    },
+    {
+      "id": "req_029",
+      "subject": "Asking what encryption standard is used for data at rest",
+      "text": "Our procurement checklist asks us to confirm what encryption standard is used for data at rest before we can renew. Just need a factual answer for the form.",
+      "type": "security",
+      "submitted_at": "2026-11-23",
+      "customer": {
+        "id": "cust_15",
+        "name": "Lamna Healthcare Co",
+        "tier": 10,
+        "annual_revenue_usd": 420000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.564,
+      "value": 3,
+      "effort": 1,
+      "risk_score": 3,
+      "owner": "security",
+      "reasoning": "This is a low-tier customer asking a standard security compliance question with no immediate exposure or risk, making the value, effort, and risk score low. It routes to the security team because it concerns data encryption standards and procurement compliance checklists.",
+      "agent_rank": 22,
+      "urgent": false,
+      "reference_rank": 22,
+      "reference": {
+        "value": 2,
+        "effort": 1,
+        "risk_score": 1,
+        "owner": "security",
+        "note": null
+      }
+    },
+    {
+      "id": "req_008",
+      "subject": "Dark mode toggle resets every page reload",
+      "text": "Every time I navigate to a new page the theme flips back to light mode even though I set it to dark in settings.",
+      "type": "bug",
+      "submitted_at": "2026-11-08",
+      "customer": {
+        "id": "cust_09",
+        "name": "Trey Research",
+        "tier": 5,
+        "annual_revenue_usd": 34000000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.563,
+      "value": 4,
+      "effort": 4,
+      "risk_score": 1,
+      "owner": "UI",
+      "reasoning": "This is a minor usability and visual bug affecting a Tier 5 customer, landing it in the lower-middle value band. The effort involves a small, well-scoped code change to properly persist and load user theme preferences in the frontend UI. There are no security, compliance, or legal implications, resulting in a minimum risk score of 1.",
+      "agent_rank": 23,
+      "urgent": false,
+      "reference_rank": 16,
+      "reference": {
+        "value": 4,
+        "effort": 2,
+        "risk_score": 1,
+        "owner": "UI",
+        "note": null
+      }
+    },
+    {
+      "id": "req_011",
+      "subject": "Can we get a bulk-select checkbox in the list view",
+      "text": "We manage hundreds of records and currently have to click into each one individually to archive it. A checkbox + bulk action bar would save us a lot of time.",
+      "type": "feature_request",
+      "submitted_at": "2026-11-10",
+      "customer": {
+        "id": "cust_11",
+        "name": "Wingtip Toys",
+        "tier": 6,
+        "annual_revenue_usd": 17500000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.608,
+      "value": 4,
+      "effort": 5,
+      "risk_score": 1,
+      "owner": "UI",
+      "reasoning": "This is a feature request from a Tier 6 customer for a bulk-select checkbox, representing a moderate usability improvement, which places it at a value score of 4. Implementing a checkbox and bulk action bar requires a small, well-scoped frontend change, resulting in an effort score of 5. There are no security, compliance, or legal implications, yielding a risk score of 1, and the request is routed to UI because it directly concerns interface behavior and UX.",
+      "agent_rank": 24,
+      "urgent": false,
+      "reference_rank": 21,
+      "reference": {
+        "value": 4,
+        "effort": 5,
+        "risk_score": 1,
+        "owner": "UI",
+        "note": null
+      }
+    },
+    {
+      "id": "req_017",
+      "subject": "Nightly sync job duplicates records intermittently",
+      "text": "About once a week our nightly sync creates duplicate records instead of updating the existing one, and we have to manually de-dupe afterward.",
+      "type": "bug",
+      "submitted_at": "2026-11-14",
+      "customer": {
+        "id": "cust_12",
+        "name": "Relecloud",
+        "tier": 7,
+        "annual_revenue_usd": 9800000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.634,
+      "value": 4,
+      "effort": 5,
+      "risk_score": 2,
+      "owner": "backend",
+      "reasoning": "The request comes from a Tier 7 customer describing a recurring data duplication bug, placing it in the lower-middle value band. Investigating and fixing an intermittent sync job requires a code or query change in the data processing layer, fitting a moderate effort level. There is no security, compliance, or legal exposure, so the risk score is low.",
+      "agent_rank": 25,
+      "urgent": false,
+      "reference_rank": 18,
+      "reference": {
+        "value": 6,
+        "effort": 6,
+        "risk_score": 3,
+        "owner": "backend",
+        "note": null
+      }
+    },
+    {
+      "id": "req_004",
+      "subject": "Mobile app lost my offline edits",
+      "text": "I made changes on the mobile app while on a flight with no signal, then force-closed the app before landing, and all my edits are gone now that I'm back online.",
+      "type": "bug",
+      "submitted_at": "2026-11-05",
+      "customer": {
+        "id": "cust_12",
+        "name": "Relecloud",
+        "tier": 7,
+        "annual_revenue_usd": 9800000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.815,
+      "value": 4,
+      "effort": 7,
+      "risk_score": 2,
+      "owner": "backend",
+      "reasoning": "The request is from a Tier 7 customer experiencing data loss in an offline sync scenario, which impacts their workflow and earns a moderate-low value score. Investigating and fixing mobile sync/storage issues is a cross-cutting backend and local data management task requiring a higher effort score. There is no security, legal, or compliance exposure, keeping the risk score low. Routing to backend because data persistence and synchronization logic must be addressed first.",
+      "agent_rank": 26,
+      "urgent": false,
+      "reference_rank": null,
+      "reference": null
+    },
+    {
+      "id": "req_012",
+      "subject": "Typo in the onboarding tooltip",
+      "text": "The second onboarding tooltip says 'recieve' instead of 'receive'. Minor, just flagging it.",
+      "type": "bug",
+      "submitted_at": "2026-11-10",
+      "customer": {
+        "id": "cust_15",
+        "name": "Lamna Healthcare Co",
+        "tier": 10,
+        "annual_revenue_usd": 420000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.56,
+      "value": 1,
+      "effort": 1,
+      "risk_score": 1,
+      "owner": "UI",
+      "reasoning": "This is a minor typo in an onboarding tooltip from a Tier 10 customer, resulting in a very low value score. The effort is minimal (a quick text fix in the interface), and there is zero security, compliance, or legal risk. Because the issue is visual and part of the frontend interface, it correctly routes to the UI owner.",
+      "agent_rank": 27,
+      "urgent": false,
+      "reference_rank": 23,
+      "reference": {
+        "value": 1,
+        "effort": 1,
+        "risk_score": 1,
+        "owner": "UI",
+        "note": null
+      }
+    },
+    {
+      "id": "req_009",
+      "subject": "Request: resizable columns in the data table",
+      "text": "Our team would like to be able to drag-resize the columns in the main data table view, they're too narrow for our longest field names.",
+      "type": "feature_request",
+      "submitted_at": "2026-11-08",
+      "customer": {
+        "id": "cust_14",
+        "name": "Wide World Importers",
+        "tier": 9,
+        "annual_revenue_usd": 1600000
+      },
+      "kb_covered": false,
+      "kb_article": null,
+      "kb_article_title": null,
+      "kb_similarity": 0.616,
+      "value": 2,
+      "effort": 5,
+      "risk_score": 1,
+      "owner": "UI",
+      "reasoning": "This is a feature request from a Tier 9 customer for a minor usability improvement, yielding a low value score of 2. Implementing drag-to-resize functionality on a table component requires a small, well-scoped frontend change, resulting in an effort score of 5. There are no security, compliance, or legal implications, so the risk score is 1, and it is appropriately routed to the UI team.",
+      "agent_rank": 28,
+      "urgent": false,
+      "reference_rank": 24,
+      "reference": {
+        "value": 2,
+        "effort": 4,
+        "risk_score": 1,
+        "owner": "UI",
+        "note": null
+      }
+    },
+    {
+      "id": "req_003",
+      "subject": "Need to export more than 50,000 rows to CSV",
+      "text": "Our monthly report export is capped at 50,000 rows in the UI and we need the full dataset, which is larger than that, in one CSV.",
+      "type": "support",
+      "submitted_at": "2026-11-04",
+      "customer": {
+        "id": "cust_07",
+        "name": "Litware Inc",
+        "tier": 4,
+        "annual_revenue_usd": 68000000
+      },
+      "kb_covered": true,
+      "kb_article": "data_export_csv",
+      "kb_article_title": "CSV / Data Export Limits (synthetic KB article)",
+      "kb_similarity": 0.825,
+      "value": null,
+      "effort": null,
+      "risk_score": null,
+      "owner": "self-serve (KB)",
+      "reasoning": "Covered by knowledge-base article 'data_export_csv' (cosine similarity 0.825 >= threshold 0.82). Scoring skipped.",
+      "agent_rank": null,
+      "urgent": false,
+      "reference_rank": null,
+      "reference": null
+    },
+    {
+      "id": "req_006",
+      "subject": "Webhooks failing intermittently",
+      "text": "Our webhook endpoint sometimes doesn't receive events that we can see in your dashboard. Do you retry failed deliveries, or do we need to poll instead?",
+      "type": "support",
+      "submitted_at": "2026-11-06",
+      "customer": {
+        "id": "cust_05",
+        "name": "Woodgrove Bank",
+        "tier": 3,
+        "annual_revenue_usd": 120000000
+      },
+      "kb_covered": true,
+      "kb_article": "webhook_retries",
+      "kb_article_title": "Webhook Delivery & Retries (synthetic KB article)",
+      "kb_similarity": 0.843,
+      "value": null,
+      "effort": null,
+      "risk_score": null,
+      "owner": "self-serve (KB)",
+      "reasoning": "Covered by knowledge-base article 'webhook_retries' (cosine similarity 0.843 >= threshold 0.82). Scoring skipped.",
+      "agent_rank": null,
+      "urgent": false,
+      "reference_rank": null,
+      "reference": null
+    }
+  ],
+  "failures": {
+    "compared_count": 24,
+    "disagreements": [
+      {
+        "id": "req_025",
+        "subject": "Pen test found a reflected XSS in the search field",
+        "agent_rank": 3,
+        "hand_rank": 12,
+        "rank_delta": 9,
+        "agent": {
+          "value": 8,
+          "effort": 4,
+          "risk_score": 9,
+          "owner": "security",
+          "reasoning": "A confirmed reflected XSS vulnerability discovered during a pen test represents an active security concern and merits a high risk score of 9. Because the request originates from a Tier 3 customer with potential workflow and safety implications, the value is set to 8. It is routed to the security team as the primary owner to triage and coordinate the fix despite the UI component involvement."
+        },
+        "reference": {
+          "value": 7,
+          "effort": 5,
+          "owner": "security",
+          "note": null
+        }
+      },
+      {
+        "id": "req_028",
+        "subject": "Found an endpoint that returns other tenants' data when IDs are guessed",
+        "agent_rank": 1,
+        "hand_rank": 7,
+        "rank_delta": 6,
+        "agent": {
+          "value": 8,
+          "effort": 6,
+          "risk_score": 10,
+          "owner": "security",
+          "reasoning": "This is a confirmed IDOR vulnerability allowing cross-tenant data access, which warrants the maximum risk score of 10 and immediate security routing. Although the customer is Tier 6, the severity of the data exposure elevates the overall value score to 8 due to the high business impact of the bug. The effort is estimated at a moderate 6 to properly scope, fix, and test tenant authorization on the backend endpoint."
+        },
+        "reference": {
+          "value": 8,
+          "effort": 5,
+          "owner": "security",
+          "note": null
+        }
+      },
+      {
+        "id": "req_010",
+        "subject": "Mobile nav menu covers the save button on small screens",
+        "agent_rank": 9,
+        "hand_rank": 3,
+        "rank_delta": 6,
+        "agent": {
+          "value": 8,
+          "effort": 4,
+          "risk_score": 2,
+          "owner": "UI",
+          "reasoning": "This is a high-value request because it comes from a Tier 1 customer (Fabrikam Inc) and blocks a core workflow on mobile devices. The effort is moderate as it requires a targeted CSS or layout fix in a single frontend component. Risk score is low since there are no security, compliance, or data exposure implications, routing it directly to the UI team."
+        },
+        "reference": {
+          "value": 8,
+          "effort": 3,
+          "owner": "UI",
+          "note": null
+        }
+      },
+      {
+        "id": "req_016",
+        "subject": "Request: add pagination cursor to the /v1/events endpoint",
+        "agent_rank": 11,
+        "hand_rank": 17,
+        "rank_delta": 6,
+        "agent": {
+          "value": 9,
+          "effort": 6,
+          "risk_score": 1,
+          "owner": "backend",
+          "reasoning": "A Tier 2 customer requests a critical backend improvement for high-volume data processing that affects their core workflow and performance. Implementing cursor-based pagination is a moderately scoped API change handled by the backend team. There are no security, compliance, or legal risks associated with this feature request."
+        },
+        "reference": {
+          "value": 6,
+          "effort": 6,
+          "owner": "backend",
+          "note": null
+        }
+      },
+      {
+        "id": "req_021",
+        "subject": "Considering canceling, pricing too high for our usage",
+        "agent_rank": 16,
+        "hand_rank": 10,
+        "rank_delta": 6,
+        "agent": {
+          "value": 4,
+          "effort": 1,
+          "risk_score": 1,
+          "owner": "sales",
+          "reasoning": "The request comes from a Tier 8 customer at risk of churn due to pricing, landing it in the lower-middle value band. Effort is minimal since addressing this involves a standard sales or account management response rather than engineering work. Risk score is minimal with no security, compliance, or legal implications."
+        },
+        "reference": {
+          "value": 6,
+          "effort": 3,
+          "owner": "sales",
+          "note": "Churn risk on a small account; human reviewer weighted retention higher than the raw tier would suggest."
+        }
+      },
+      {
+        "id": "req_026",
+        "subject": "Suspicious login attempts from unknown IP ranges spiking",
+        "agent_rank": 4,
+        "hand_rank": 9,
+        "rank_delta": 5,
+        "agent": {
+          "value": 8,
+          "effort": 3,
+          "risk_score": 9,
+          "owner": "security",
+          "reasoning": "This request comes from a Tier 2 customer experiencing suspicious authentication activity, granting it a high value score due to potential churn risk. The effort is low to moderate because it involves initial log analysis and investigation rather than a major code change. The risk score is high (9-10) due to a suspected targeted attack and potential security exposure, routing it directly to the security team."
+        },
+        "reference": {
+          "value": 7,
+          "effort": 4,
+          "owner": "security",
+          "note": null
+        }
+      },
+      {
+        "id": "req_019",
+        "subject": "Want to add 500 more seats to our contract",
+        "agent_rank": 6,
+        "hand_rank": 1,
+        "rank_delta": 5,
+        "agent": {
+          "value": 10,
+          "effort": 2,
+          "risk_score": 1,
+          "owner": "sales",
+          "reasoning": "This is an expansion request from a Tier 1 customer looking to add 500 seats, which significantly unlocks revenue and impacts business growth (Value 10). The effort is low as it primarily involves contract updates and account management (Effort 2). There are no security, compliance, or legal risks involved (Risk Score 1), and it routes directly to sales."
+        },
+        "reference": {
+          "value": 9,
+          "effort": 2,
+          "owner": "sales",
+          "note": null
+        }
+      },
+      {
+        "id": "req_024",
+        "subject": "Asking if we offer volume discount for a new business unit rollout",
+        "agent_rank": 7,
+        "hand_rank": 2,
+        "rank_delta": 5,
+        "agent": {
+          "value": 9,
+          "effort": 1,
+          "risk_score": 1,
+          "owner": "sales",
+          "reasoning": "This is a Tier 1 customer looking to onboard 1,200 additional users next quarter, presenting a massive revenue expansion opportunity. The effort required is minimal as it involves a standard sales/pricing discussion rather than engineering work. There are no security, compliance, or legal risks involved."
+        },
+        "reference": {
+          "value": 8,
+          "effort": 2,
+          "owner": "sales",
+          "note": null
+        }
+      },
+      {
+        "id": "req_020",
+        "subject": "Asking about multi-year discount pricing",
+        "agent_rank": 14,
+        "hand_rank": 19,
+        "rank_delta": 5,
+        "agent": {
+          "value": 5,
+          "effort": 1,
+          "risk_score": 1,
+          "owner": "sales",
+          "reasoning": "This is a standard sales inquiry regarding multi-year discount pricing from a mid-tier (tier 5) customer, making it moderate value. The effort required is minimal as it involves a straightforward account/pricing discussion. There are no security, compliance, or legal risks involved, so the risk score is at the lowest tier."
+        },
+        "reference": {
+          "value": 4,
+          "effort": 2,
+          "owner": "sales",
+          "note": null
+        }
+      },
+      {
+        "id": "req_008",
+        "subject": "Dark mode toggle resets every page reload",
+        "agent_rank": 20,
+        "hand_rank": 16,
+        "rank_delta": 4,
+        "agent": {
+          "value": 4,
+          "effort": 4,
+          "risk_score": 1,
+          "owner": "UI",
+          "reasoning": "This is a minor usability and visual bug affecting a Tier 5 customer, landing it in the lower-middle value band. The effort involves a small, well-scoped code change to properly persist and load user theme preferences in the frontend UI. There are no security, compliance, or legal implications, resulting in a minimum risk score of 1."
+        },
+        "reference": {
+          "value": 4,
+          "effort": 2,
+          "owner": "UI",
+          "note": null
+        }
+      },
+      {
+        "id": "req_017",
+        "subject": "Nightly sync job duplicates records intermittently",
+        "agent_rank": 22,
+        "hand_rank": 18,
+        "rank_delta": 4,
+        "agent": {
+          "value": 4,
+          "effort": 5,
+          "risk_score": 2,
+          "owner": "backend",
+          "reasoning": "The request comes from a Tier 7 customer describing a recurring data duplication bug, placing it in the lower-middle value band. Investigating and fixing an intermittent sync job requires a code or query change in the data processing layer, fitting a moderate effort level. There is no security, compliance, or legal exposure, so the risk score is low."
+        },
+        "reference": {
+          "value": 6,
+          "effort": 6,
+          "owner": "backend",
+          "note": null
+        }
+      },
+      {
+        "id": "req_029",
+        "subject": "Asking what encryption standard is used for data at rest",
+        "agent_rank": 19,
+        "hand_rank": 22,
+        "rank_delta": 3,
+        "agent": {
+          "value": 3,
+          "effort": 1,
+          "risk_score": 3,
+          "owner": "security",
+          "reasoning": "This is a low-tier customer asking a standard security compliance question with no immediate exposure or risk, making the value, effort, and risk score low. It routes to the security team because it concerns data encryption standards and procurement compliance checklists."
+        },
+        "reference": {
+          "value": 2,
+          "effort": 1,
+          "owner": "security",
+          "note": null
+        }
+      },
+      {
+        "id": "req_027",
+        "subject": "GDPR data deletion request submitted 45 days ago still not processed",
+        "agent_rank": 2,
+        "hand_rank": 4,
+        "rank_delta": 2,
+        "agent": {
+          "value": 6,
+          "effort": 3,
+          "risk_score": 10,
+          "owner": "security",
+          "reasoning": "This request involves an unresolved GDPR erasure request that is past due, representing a critical compliance and regulatory deadline breach (risk_score 10). The customer is a Tier 4 account with a real compliance impact, justifying a moderate value score of 6. The effort is scored at 3 as it likely involves investigating data processing logs and manually processing or fixing the deletion pipeline. It routes to security because it directly concerns GDPR compliance and data privacy."
+        },
+        "reference": {
+          "value": 8,
+          "effort": 4,
+          "owner": "security",
+          "note": null
+        }
+      },
+      {
+        "id": "req_007",
+        "subject": "Dashboard chart colors unreadable for colorblind users",
+        "agent_rank": 8,
+        "hand_rank": 6,
+        "rank_delta": 2,
+        "agent": {
+          "value": 9,
+          "effort": 5,
+          "risk_score": 2,
+          "owner": "UI",
+          "reasoning": "The request comes from a Tier 1 enterprise customer (Contoso Ltd) and blocks a core workflow for their analyst, resulting in a high value score. It requires a frontend styling and component update to implement a colorblind-safe palette, placing effort in the middle range. There are no security, legal, or compliance risks involved, so the risk score remains low."
+        },
+        "reference": {
+          "value": 7,
+          "effort": 3,
+          "owner": "UI",
+          "note": null
+        }
+      },
+      {
+        "id": "req_013",
+        "subject": "Bulk import API times out on files over 20MB",
+        "agent_rank": 10,
+        "hand_rank": 8,
+        "rank_delta": 2,
+        "agent": {
+          "value": 9,
+          "effort": 6,
+          "risk_score": 2,
+          "owner": "backend",
+          "reasoning": "The request comes from a Tier 2 customer experiencing a blocking core workflow failure, warranting a high value score. Resolving a gateway timeout on bulk import files over 20MB involves backend data processing and API performance work, fitting a moderate effort level. There are no security, compliance, or legal dimensions to this bug, keeping the risk score low."
+        },
+        "reference": {
+          "value": 8,
+          "effort": 6,
+          "owner": "backend",
+          "note": null
+        }
+      },
+      {
+        "id": "req_018",
+        "subject": "Need a webhook event for subscription downgrades",
+        "agent_rank": 17,
+        "hand_rank": 15,
+        "rank_delta": 2,
+        "agent": {
+          "value": 5,
+          "effort": 4,
+          "risk_score": 1,
+          "owner": "backend",
+          "reasoning": "This is a feature request from a Tier 4 customer for a webhook event, placing it in the middle value band due to moderate business impact on their internal tooling. The effort involves a small, well-scoped backend code change to emit an event on plan downgrades. There is no security or compliance risk involved, making the risk score minimal."
+        },
+        "reference": {
+          "value": 5,
+          "effort": 3,
+          "owner": "backend",
+          "note": null
+        }
+      },
+      {
+        "id": "req_023",
+        "subject": "Can we get a case study / reference call set up",
+        "agent_rank": 18,
+        "hand_rank": 20,
+        "rank_delta": 2,
+        "agent": {
+          "value": 4,
+          "effort": 2,
+          "risk_score": 1,
+          "owner": "sales",
+          "reasoning": "This is a low-tier customer offering a case study, which provides minor marketing value but no urgent workflow impact. The effort is minimal since it only requires scheduling a conversation or coordinating with marketing. There is no security or compliance risk involved, so the risk score is at the lowest tier, and it appropriately routes to the sales team handling customer relationships."
+        },
+        "reference": {
+          "value": 3,
+          "effort": 2,
+          "owner": "sales",
+          "note": null
+        }
+      }
+    ]
+  }
+}
