@@ -115,3 +115,10 @@ A committed snapshot of one run against the synthetic data in `data/`,
 - [sample-output/digest.md](sample-output/digest.md)
 - [sample-output/alerts.md](sample-output/alerts.md)
 - [sample-output/failures.md](sample-output/failures.md)
+
+## Technical report
+
+A full write-up of the architecture, scoring/ranking logic, caching design,
+and an evaluation of the agent's ranking against `labels.json`:
+[docs/verdict-technical-report.pdf](docs/verdict-technical-report.pdf)
+([source](docs/verdict-technical-report.md)).
