@@ -1,6 +1,6 @@
 {
   "synthetic": true,
-  "generated_note": "All requests, customers and hand-labelled ranks here are synthetic test data. This layer only ranks and routes; the admin decides, the layer only ranks and routes.",
+  "generated_note": "All requests, customers and ranks here are synthetic test data. The reference ranking in labels.json was drafted during the build with an AI coding assistant and is pending review by the project owner. This layer only ranks and routes; the admin decides, the layer only ranks and routes.",
   "config": {
     "kb_similarity_threshold": 0.82,
     "alert_risk_threshold": 9,
@@ -576,7 +576,7 @@
         "effort": 3,
         "risk_score": 3,
         "owner": "sales",
-        "note": "Churn risk on a small account; human reviewer weighted retention higher than the raw tier would suggest."
+        "note": "Reference note: churn risk on a small account; weighted retention higher than the raw tier would suggest."
       }
     },
     {
@@ -1066,7 +1066,7 @@
           "value": 6,
           "effort": 3,
           "owner": "sales",
-          "note": "Churn risk on a small account; human reviewer weighted retention higher than the raw tier would suggest."
+          "note": "Reference note: churn risk on a small account; weighted retention higher than the raw tier would suggest."
         }
       },
       {

@@ -24,7 +24,7 @@
   </div>
   <div class="topbar-right">
     <a class="link-btn" href="https://github.com/hemanphadvas/Verdict-Feedback_Decision_Engine" target="_blank" rel="noopener">GitHub repo</a>
-    <a class="link-btn" href="../docs/verdict-technical-report.pdf" target="_blank" rel="noopener">Technical report (PDF)</a>
+    <a class="link-btn" href="https://github.com/hemanphadvas/Verdict-Feedback_Decision_Engine/blob/main/docs/verdict-technical-report.pdf" target="_blank" rel="noopener">Technical report (PDF)</a>
     <button id="theme-toggle" class="icon-btn" aria-label="Toggle theme" title="Toggle light/dark theme">🌓</button>
   </div>
 </header>
@@ -103,8 +103,9 @@
       <h2>Rank Disagreements vs Reference Ranking</h2>
       <p class="muted">
         Comparing this layer's rank against the <strong>reference ranking</strong> in
-        <code>labels.json</code> (synthetic ground truth produced by a human reviewer for this
-        test dataset). Shown where <code>|agent_rank − reference_rank| ≥ threshold</code>.
+        <code>labels.json</code> (synthetic data drafted during the build with an AI coding
+        assistant, pending review by the project owner). Shown where
+        <code>|agent_rank − reference_rank| ≥ threshold</code>.
         The agent's rank is never authoritative over the reference ranking.
       </p>
       <p id="failures-summary" class="muted"></p>
@@ -165,20 +166,23 @@
       <p class="design-intent-tag">Design intent only — nothing below is a real output of this system.</p>
       <p>
         This layer (Layer 1) ranks and routes requests that already exist. A natural next
-        step, not yet built, would be a second layer that looks across the ranked backlog
-        <em>before</em> any engineering work starts, to estimate — for a proposed fix or
-        feature — which currently-open requests it would likely resolve, and whether building
-        it looks worth the effort relative to just working the backlog as ranked today.
+        step, not yet built, would be a second layer that forecasts a proposed feature's
+        likely result <em>before</em> it's built, against a success target the team itself
+        sets (a metric and a threshold, not one this layer invents).
       </p>
       <p>
-        The intent is to give the admin an earlier decision point: "if we built X, how much
-        of the current queue would it clear?" — still only a recommendation for the admin to
-        weigh, never a build decision made automatically.
+        It would return a range rather than a single number, along with the main drivers
+        behind that range and a confidence level — and after launch, compare the forecast
+        against what actually happened, so it learns from the company's own history over
+        time instead of staying static. Where the historical record doesn't support a
+        forecast, it would say "not enough data" rather than guess.
       </p>
       <ul class="checklist">
-        <li>Reads the ranked backlog, not new input</li>
-        <li>Estimates overlap with a proposed fix</li>
-        <li>Surfaces effort-vs-backlog tradeoff</li>
+        <li>Forecasts against a team-set success target</li>
+        <li>Returns a range, drivers, and a confidence level</li>
+        <li>Compares forecast vs. actual after launch</li>
+        <li>Learns from the company's own history over time</li>
+        <li>Says "not enough data" instead of guessing</li>
         <li>Recommendation only, never a build trigger</li>
       </ul>
       <p class="muted">No data, scores, or predictions for this layer exist yet. This panel
@@ -199,7 +203,7 @@
   <p class="muted">
     Synthetic data only. Source:
     <a href="https://github.com/hemanphadvas/Verdict-Feedback_Decision_Engine" target="_blank" rel="noopener">GitHub repo</a>
-    · <a href="../docs/verdict-technical-report.pdf" target="_blank" rel="noopener">Technical report (PDF)</a>
+    · <a href="https://github.com/hemanphadvas/Verdict-Feedback_Decision_Engine/blob/main/docs/verdict-technical-report.pdf" target="_blank" rel="noopener">Technical report (PDF)</a>
   </p>
 </footer>
 

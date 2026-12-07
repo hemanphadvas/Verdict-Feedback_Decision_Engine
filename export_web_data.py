@@ -155,8 +155,10 @@ def main():
     output = {
         "synthetic": True,
         "generated_note": (
-            "All requests, customers and hand-labelled ranks here are "
-            "synthetic test data. This layer only ranks and routes; the "
+            "All requests, customers and ranks here are synthetic test "
+            "data. The reference ranking in labels.json was drafted during "
+            "the build with an AI coding assistant and is pending review "
+            "by the project owner. This layer only ranks and routes; the "
             "admin decides, the layer only ranks and routes."
         ),
         "config": {
