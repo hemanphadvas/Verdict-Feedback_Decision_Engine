@@ -102,8 +102,18 @@ def clamp_1_10(value) -> int:
 
 def score_request(request, customer, criteria_text) -> dict:
     prompt = build_scoring_prompt(request, customer, criteria_text)
-    raw = providers.generate(prompt)
-    parsed = parse_llm_json(raw)
+
+    parsed = None
+    last_error = None
+    for _ in range(3):
+        raw = providers.generate(prompt)
+        try:
+            parsed = parse_llm_json(raw)
+            break
+        except ValueError as exc:
+            last_error = exc
+    if parsed is None:
+        raise last_error
 
     owner = parsed.get("owner", "backend")
     if owner not in OWNER_OPTIONS:

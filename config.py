@@ -13,7 +13,19 @@ import os
 PROVIDER = os.environ.get("PROVIDER", "gemini")
 
 # --- API keys (set these as environment variables, never hardcode) ---
+# GEMINI_API_KEY is the primary key. GEMINI_API_KEY_2 / _3 are optional
+# backup keys tried in order if the primary one fails (quota, rate limit,
+# auth error, etc.) before falling back to the next provider.
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_API_KEYS = [
+    k
+    for k in (
+        GEMINI_API_KEY,
+        os.environ.get("GEMINI_API_KEY_2", ""),
+        os.environ.get("GEMINI_API_KEY_3", ""),
+    )
+    if k
+]
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
 CLOUDFLARE_API_TOKEN = os.environ.get("CLOUDFLARE_API_TOKEN", "")
