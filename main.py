@@ -333,9 +333,9 @@ def write_failures(ranked_results, labels: dict, path: Path):
     hand_rank_by_id = {rid: i for i, rid in enumerate(hand_order, start=1)}
 
     lines = [
-        f"# Rank Disagreements vs Hand-Labelled Data (synthetic, threshold={config.RANK_DISAGREEMENT_THRESHOLD})",
+        f"# Rank Disagreements vs Reference Ranking (synthetic, threshold={config.RANK_DISAGREEMENT_THRESHOLD})",
         "",
-        "Disagreements between this layer's rank and the hand-labelled rank "
+        "Disagreements between this layer's rank and the reference rank "
         "in labels.json, where |agent_rank - hand_rank| >= the threshold above. "
         "Both ranks below are recomputed from scratch on only the requests "
         "present in labels.json (KB-covered requests are excluded from both "
@@ -365,13 +365,13 @@ def write_failures(ranked_results, labels: dict, path: Path):
         lines.append(f"## {req['id']}: {req['subject']}")
         lines.append(f"- Agent rank: {agent_rank} (value {r['value']}, effort {r['effort']}, owner {r['owner']})")
         lines.append(
-            f"- Hand-labelled rank: {hand_rank} "
+            f"- Reference rank: {hand_rank} "
             f"(value {label.get('value')}, effort {label.get('effort')}, owner {label.get('owner')})"
         )
         lines.append(f"- Rank delta: {diff}")
         lines.append(f"- Agent reasoning: {r['reasoning']}")
         if label.get("note"):
-            lines.append(f"- Hand-label note: {label['note']}")
+            lines.append(f"- Reference note: {label['note']}")
         lines.append("")
 
     path.write_text("\n".join(lines) + "\n")

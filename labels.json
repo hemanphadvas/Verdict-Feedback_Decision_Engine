@@ -18,7 +18,7 @@
 
     "req_019": {"rank": 1,  "value": 9, "effort": 2, "risk_score": 1, "owner": "sales"},
     "req_020": {"rank": 19, "value": 4, "effort": 2, "risk_score": 1, "owner": "sales"},
-    "req_021": {"rank": 10, "value": 6, "effort": 3, "risk_score": 3, "owner": "sales", "note": "Reference note: churn risk on a small account; weighted retention higher than the raw tier would suggest."},
+    "req_021": {"rank": 10, "value": 6, "effort": 3, "risk_score": 3, "owner": "sales", "note": "churn risk on a small account; weighted retention higher than the raw tier would suggest."},
     "req_022": {"rank": 11, "value": 7, "effort": 5, "risk_score": 4, "owner": "sales"},
     "req_023": {"rank": 20, "value": 3, "effort": 2, "risk_score": 1, "owner": "sales"},
     "req_024": {"rank": 2,  "value": 8, "effort": 2, "risk_score": 1, "owner": "sales"},
