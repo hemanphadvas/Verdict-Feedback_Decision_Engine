@@ -576,7 +576,7 @@
         "effort": 3,
         "risk_score": 3,
         "owner": "sales",
-        "note": "Reference note: churn risk on a small account; weighted retention higher than the raw tier would suggest."
+        "note": "churn risk on a small account; weighted retention higher than the raw tier would suggest."
       }
     },
     {
@@ -1066,7 +1066,7 @@
           "value": 6,
           "effort": 3,
           "owner": "sales",
-          "note": "Reference note: churn risk on a small account; weighted retention higher than the raw tier would suggest."
+          "note": "churn risk on a small account; weighted retention higher than the raw tier would suggest."
         }
       },
       {

@@ -33,7 +33,7 @@ Compared 24 requests present in labels.json.
 - Reference rank: 10 (value 6, effort 3, owner sales)
 - Rank delta: 6
 - Agent reasoning: The request comes from a Tier 8 customer at risk of churn due to pricing, landing it in the lower-middle value band. Effort is minimal since addressing this involves a standard sales or account management response rather than engineering work. Risk score is minimal with no security, compliance, or legal implications.
-- Reference note: Reference note: churn risk on a small account; weighted retention higher than the raw tier would suggest.
+- Reference note: churn risk on a small account; weighted retention higher than the raw tier would suggest.
 
 ## req_026: Suspicious login attempts from unknown IP ranges spiking
 - Agent rank: 4 (value 8, effort 3, owner security)
