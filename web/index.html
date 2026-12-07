@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skcript Reasoning Layer — Results Viewer</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="banner" role="note">
+  ⚠️ All requests, customers and ranks shown here are <strong>synthetic test data</strong>.
+  This is a results viewer for a ranking/routing layer — it never takes action.
+  <strong>The admin decides, the layer only ranks and routes.</strong>
+</div>
+
+<header class="topbar">
+  <div class="topbar-left">
+    <h1>Skcript Reasoning Layer</h1>
+    <span class="subtitle">Results Viewer</span>
+  </div>
+  <div class="topbar-right">
+    <a class="link-btn" href="https://github.com/hemanphadvas/Verdict-Feedback_Decision_Engine" target="_blank" rel="noopener">GitHub repo</a>
+    <a class="link-btn" href="../docs/verdict-technical-report.pdf" target="_blank" rel="noopener">Technical report (PDF)</a>
+    <button id="theme-toggle" class="icon-btn" aria-label="Toggle theme" title="Toggle light/dark theme">🌓</button>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab-btn active" data-tab="dashboard" role="tab" aria-selected="true">Dashboard</button>
+  <button class="tab-btn" data-tab="failures" role="tab" aria-selected="false">Failures</button>
+  <button class="tab-btn" data-tab="how" role="tab" aria-selected="false">How it works</button>
+  <button class="tab-btn" data-tab="layer2" role="tab" aria-selected="false">Layer 2</button>
+</nav>
+
+<main>
+
+  <!-- DASHBOARD TAB -->
+  <section id="tab-dashboard" class="tab-panel active">
+
+    <section id="urgent-panel" class="panel urgent-panel">
+      <h2>🚨 Urgent — risk <span id="urgent-threshold"></span>+</h2>
+      <p class="muted">Ranked above everything else: risk desc, then value desc, no effort penalty.</p>
+      <div id="urgent-list" class="card-list"></div>
+      <p id="urgent-empty" class="muted" hidden>No requests at or above the urgent risk threshold.</p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Ranked Requests</h2>
+        <div class="filters">
+          <label>Owner
+            <select id="filter-owner">
+              <option value="">All</option>
+            </select>
+          </label>
+          <label>KB Covered
+            <select id="filter-kb">
+              <option value="">All</option>
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+            </select>
+          </label>
+          <label>
+            <input type="checkbox" id="filter-urgent-only"> Urgent only
+          </label>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="results-table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>ID</th>
+              <th>Subject</th>
+              <th>Customer</th>
+              <th>Tier</th>
+              <th>Value</th>
+              <th>Effort</th>
+              <th>Risk</th>
+              <th>Owner</th>
+              <th>KB</th>
+              <th>Ref. Rank</th>
+            </tr>
+          </thead>
+          <tbody id="results-tbody"></tbody>
+        </table>
+      </div>
+      <p id="results-empty" class="muted" hidden>No requests match the current filters.</p>
+    </section>
+
+  </section>
+
+  <!-- FAILURES TAB -->
+  <section id="tab-failures" class="tab-panel">
+    <section class="panel">
+      <h2>Rank Disagreements vs Reference Ranking</h2>
+      <p class="muted">
+        Comparing this layer's rank against the <strong>reference ranking</strong> in
+        <code>labels.json</code> (synthetic ground truth produced by a human reviewer for this
+        test dataset). Shown where <code>|agent_rank − reference_rank| ≥ threshold</code>.
+        The agent's rank is never authoritative over the reference ranking.
+      </p>
+      <p id="failures-summary" class="muted"></p>
+      <div id="failures-list" class="card-list"></div>
+      <p id="failures-empty" class="muted" hidden>No disagreements at or above the threshold.</p>
+    </section>
+  </section>
+
+  <!-- HOW IT WORKS TAB -->
+  <section id="tab-how" class="tab-panel">
+    <section class="panel">
+      <h2>How it works</h2>
+      <ol class="pipeline-steps">
+        <li>
+          <strong>KB check</strong> — each request's text is embedded and compared by cosine
+          similarity against every article in <code>kb/</code>. If the best match clears
+          the KB similarity threshold, the request is flagged as covered and scoring is
+          skipped for it.
+        </li>
+        <li>
+          <strong>Scoring</strong> — everything else is scored by an LLM against the rubric in
+          <code>criteria.md</code>: <code>value</code> (1–10), <code>effort</code> (1–10),
+          <code>risk_score</code> (1–10, security/compliance/legal urgency), and routed to
+          one <code>owner</code> (<code>UI</code>, <code>backend</code>, <code>sales</code>,
+          <code>security</code>), with a short <code>reasoning</code> string.
+        </li>
+        <li>
+          <strong>Ranking</strong> — requests with risk at or above the urgent threshold are
+          ranked first (risk desc, then value desc, no effort penalty); everyone else is
+          ranked by <code>value − 0.5 × effort</code>, highest first.
+        </li>
+        <li>
+          <strong>Output</strong> — three files: <code>digest.md</code> (every request,
+          ranked), <code>alerts.md</code> (urgent requests only), and <code>failures.md</code>
+          (disagreements against the reference ranking). This viewer reads the same
+          underlying data as those files.
+        </li>
+      </ol>
+      <p class="callout">
+        This layer only ranks and routes requests. It never takes action on them —
+        <strong>the admin decides, the layer only ranks and routes.</strong>
+      </p>
+    </section>
+  </section>
+
+  <!-- LAYER 2 TAB -->
+  <section id="tab-layer2" class="tab-panel">
+    <section class="panel layer2-panel">
+      <h2>Layer 2: predict before you build</h2>
+      <p class="design-intent-tag">Design intent only — nothing below is a real output of this system.</p>
+      <p>
+        This layer (Layer 1) ranks and routes requests that already exist. A natural next
+        step, not yet built, would be a second layer that looks across the ranked backlog
+        <em>before</em> any engineering work starts, to estimate — for a proposed fix or
+        feature — which currently-open requests it would likely resolve, and whether building
+        it looks worth the effort relative to just working the backlog as ranked today.
+      </p>
+      <p>
+        The intent is to give the admin an earlier decision point: "if we built X, how much
+        of the current queue would it clear?" — still only a recommendation for the admin to
+        weigh, never a build decision made automatically.
+      </p>
+      <p class="muted">No data, scores, or predictions for this layer exist yet. This panel
+      describes an intended direction only.</p>
+    </section>
+  </section>
+
+</main>
+
+<!-- DETAIL DRAWER -->
+<div id="drawer-overlay" class="drawer-overlay" hidden></div>
+<aside id="drawer" class="drawer" hidden>
+  <button id="drawer-close" class="icon-btn drawer-close" aria-label="Close">✕</button>
+  <div id="drawer-content"></div>
+</aside>
+
+<footer>
+  <p class="muted">
+    Synthetic data only. Source:
+    <a href="https://github.com/hemanphadvas/Verdict-Feedback_Decision_Engine" target="_blank" rel="noopener">GitHub repo</a>
+    · <a href="../docs/verdict-technical-report.pdf" target="_blank" rel="noopener">Technical report (PDF)</a>
+  </p>
+</footer>
+
+<script src="js/app.js"></script>
+</body>
+</html>
