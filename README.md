@@ -91,3 +91,12 @@ out/                    digest.md, alerts.md, failures.md (generated)
 - `req_025`, `req_027`, `req_028`, `req_030` are written as plausible
   risk_score 9–10 candidates (active vulnerability report, overdue GDPR
   deletion, IDOR, stolen credentials) to exercise `alerts.md`.
+
+## Sample output
+
+A committed snapshot of one run against the synthetic data in `data/`,
+`kb/`, and `labels.json` above — not real customer or request data:
+
+- [sample-output/digest.md](sample-output/digest.md)
+- [sample-output/alerts.md](sample-output/alerts.md)
+- [sample-output/failures.md](sample-output/failures.md)
