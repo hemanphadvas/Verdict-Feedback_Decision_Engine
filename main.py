@@ -132,6 +132,19 @@ def priority_score(value: int, effort: int) -> float:
     return value - 0.5 * effort
 
 
+def is_urgent(r) -> bool:
+    return r["risk_score"] is not None and r["risk_score"] >= config.ALERT_RISK_THRESHOLD
+
+
+def agent_sort_key(r):
+    """Sort key for agent-priority ordering: risk >= ALERT_RISK_THRESHOLD
+    requests first (ordered by risk desc, then value desc, no effort
+    penalty), then everyone else by the existing priority_score formula."""
+    if is_urgent(r):
+        return (0, -r["risk_score"], -r["value"])
+    return (1, -priority_score(r["value"], r["effort"]))
+
+
 def process_requests(requests_data, customers_by_id, kb_articles, criteria_text):
     results = []
     for request in requests_data:
@@ -175,7 +188,7 @@ def process_requests(requests_data, customers_by_id, kb_articles, criteria_text)
 
 def rank_results(results):
     scored = [r for r in results if not r["kb_covered"]]
-    scored.sort(key=lambda r: priority_score(r["value"], r["effort"]), reverse=True)
+    scored.sort(key=agent_sort_key)
     for i, r in enumerate(scored, start=1):
         r["agent_rank"] = i
 
@@ -186,29 +199,51 @@ def rank_results(results):
     return scored + unscored
 
 
+def _digest_row(r):
+    req = r["request"]
+    cust = r["customer"]
+    cust_label = f"{cust['name']} (T{cust['tier']})" if cust else "unknown"
+    rank = r["agent_rank"] if r["agent_rank"] is not None else "-"
+    value = r["value"] if r["value"] is not None else "-"
+    effort = r["effort"] if r["effort"] is not None else "-"
+    risk = r["risk_score"] if r["risk_score"] is not None else "-"
+    kb = f"yes ({r['kb_article']})" if r["kb_covered"] else "no"
+    return (
+        f"| {rank} | {req['id']} | {req['subject']} | {cust_label} | "
+        f"{value} | {effort} | {risk} | {r['owner']} | {kb} |"
+    )
+
+
 def write_digest(ranked_results, path: Path):
+    urgent = [r for r in ranked_results if not r["kb_covered"] and is_urgent(r)]
+
     lines = [
         "# Request Digest (synthetic data)",
         "",
         "This is a ranking and routing recommendation only. "
         "An admin makes the final decision on every request below.",
         "",
+        f"## Urgent (risk {config.ALERT_RISK_THRESHOLD}+)",
+        "",
+        "Risk >= the threshold above is ranked above everything else, by risk "
+        "desc then value desc, with no effort penalty. Also listed in "
+        "alerts.md.",
+        "",
+    ]
+    if urgent:
+        lines.append("| Rank | ID | Subject | Customer (tier) | Value | Effort | Risk | Owner | KB Covered |")
+        lines.append("|---|---|---|---|---|---|---|---|---|")
+        lines.extend(_digest_row(r) for r in urgent)
+    else:
+        lines.append("No requests at or above the urgent risk threshold.")
+    lines.extend([
+        "",
+        "## All requests",
+        "",
         "| Rank | ID | Subject | Customer (tier) | Value | Effort | Risk | Owner | KB Covered |",
         "|---|---|---|---|---|---|---|---|---|",
-    ]
-    for r in ranked_results:
-        req = r["request"]
-        cust = r["customer"]
-        cust_label = f"{cust['name']} (T{cust['tier']})" if cust else "unknown"
-        rank = r["agent_rank"] if r["agent_rank"] is not None else "-"
-        value = r["value"] if r["value"] is not None else "-"
-        effort = r["effort"] if r["effort"] is not None else "-"
-        risk = r["risk_score"] if r["risk_score"] is not None else "-"
-        kb = f"yes ({r['kb_article']})" if r["kb_covered"] else "no"
-        lines.append(
-            f"| {rank} | {req['id']} | {req['subject']} | {cust_label} | "
-            f"{value} | {effort} | {risk} | {r['owner']} | {kb} |"
-        )
+    ])
+    lines.extend(_digest_row(r) for r in ranked_results)
     path.write_text("\n".join(lines) + "\n")
 
 
@@ -242,36 +277,52 @@ def write_alerts(ranked_results, path: Path):
 
 
 def write_failures(ranked_results, labels: dict, path: Path):
+    scored = [r for r in ranked_results if not r["kb_covered"]]
+    common_ids = {r["request"]["id"] for r in scored} & set(labels.keys())
+
+    # Re-rank both sides from scratch on just the common set, so a request
+    # missing from either side never skews the other's rank numbers.
+    agent_common = [r for r in scored if r["request"]["id"] in common_ids]
+    agent_common.sort(key=agent_sort_key)
+    agent_rank_by_id = {r["request"]["id"]: i for i, r in enumerate(agent_common, start=1)}
+
+    hand_order = sorted(common_ids, key=lambda rid: labels[rid]["rank"])
+    hand_rank_by_id = {rid: i for i, rid in enumerate(hand_order, start=1)}
+
     lines = [
         f"# Rank Disagreements vs Hand-Labelled Data (synthetic, threshold={config.RANK_DISAGREEMENT_THRESHOLD})",
         "",
         "Disagreements between this layer's rank and the hand-labelled rank "
         "in labels.json, where |agent_rank - hand_rank| >= the threshold above. "
-        "For admin review; the agent's rank is not authoritative.",
+        "Both ranks below are recomputed from scratch on only the requests "
+        "present in labels.json (KB-covered requests are excluded from both "
+        "sides either way). For admin review; the agent's rank is not "
+        "authoritative.",
+        "",
+        f"Compared {len(common_ids)} requests present in labels.json.",
         "",
     ]
 
     disagreements = []
-    for r in ranked_results:
-        if r["kb_covered"]:
-            continue
-        label = labels.get(r["request"]["id"])
-        if not label:
-            continue
-        diff = abs(r["agent_rank"] - label["rank"])
+    for r in agent_common:
+        rid = r["request"]["id"]
+        label = labels[rid]
+        agent_rank = agent_rank_by_id[rid]
+        hand_rank = hand_rank_by_id[rid]
+        diff = abs(agent_rank - hand_rank)
         if diff >= config.RANK_DISAGREEMENT_THRESHOLD:
-            disagreements.append((diff, r, label))
+            disagreements.append((diff, r, label, agent_rank, hand_rank))
 
     disagreements.sort(key=lambda t: t[0], reverse=True)
 
     if not disagreements:
         lines.append("No disagreements at or above the threshold.")
-    for diff, r, label in disagreements:
+    for diff, r, label, agent_rank, hand_rank in disagreements:
         req = r["request"]
         lines.append(f"## {req['id']}: {req['subject']}")
-        lines.append(f"- Agent rank: {r['agent_rank']} (value {r['value']}, effort {r['effort']}, owner {r['owner']})")
+        lines.append(f"- Agent rank: {agent_rank} (value {r['value']}, effort {r['effort']}, owner {r['owner']})")
         lines.append(
-            f"- Hand-labelled rank: {label['rank']} "
+            f"- Hand-labelled rank: {hand_rank} "
             f"(value {label.get('value')}, effort {label.get('effort')}, owner {label.get('owner')})"
         )
         lines.append(f"- Rank delta: {diff}")
