@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -16,8 +16,11 @@
 
 <header class="topbar">
   <div class="topbar-left">
-    <h1>Skcript Reasoning Layer</h1>
-    <span class="subtitle">Results Viewer</span>
+    <span class="logo-mark">S</span>
+    <div class="title-group">
+      <h1>Skcript Reasoning Layer</h1>
+      <span class="subtitle">Results Viewer</span>
+    </div>
   </div>
   <div class="topbar-right">
     <a class="link-btn" href="https://github.com/hemanphadvas/Verdict-Feedback_Decision_Engine" target="_blank" rel="noopener">GitHub repo</a>
@@ -26,12 +29,14 @@
   </div>
 </header>
 
-<nav class="tabs" role="tablist">
-  <button class="tab-btn active" data-tab="dashboard" role="tab" aria-selected="true">Dashboard</button>
-  <button class="tab-btn" data-tab="failures" role="tab" aria-selected="false">Failures</button>
-  <button class="tab-btn" data-tab="how" role="tab" aria-selected="false">How it works</button>
-  <button class="tab-btn" data-tab="layer2" role="tab" aria-selected="false">Layer 2</button>
-</nav>
+<div class="tabs-wrap">
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="dashboard" role="tab" aria-selected="true">Dashboard</button>
+    <button class="tab-btn" data-tab="failures" role="tab" aria-selected="false">Failures</button>
+    <button class="tab-btn" data-tab="how" role="tab" aria-selected="false">How it works</button>
+    <button class="tab-btn" data-tab="layer2" role="tab" aria-selected="false">Layer 2</button>
+  </nav>
+</div>
 
 <main>
 
@@ -114,28 +119,36 @@
       <h2>How it works</h2>
       <ol class="pipeline-steps">
         <li>
-          <strong>KB check</strong> — each request's text is embedded and compared by cosine
-          similarity against every article in <code>kb/</code>. If the best match clears
-          the KB similarity threshold, the request is flagged as covered and scoring is
-          skipped for it.
+          <div class="step-body">
+            <p><strong>KB check</strong> — each request's text is embedded and compared by cosine
+            similarity against every article in <code>kb/</code>. If the best match clears
+            the KB similarity threshold, the request is flagged as covered and scoring is
+            skipped for it.</p>
+          </div>
         </li>
         <li>
-          <strong>Scoring</strong> — everything else is scored by an LLM against the rubric in
-          <code>criteria.md</code>: <code>value</code> (1–10), <code>effort</code> (1–10),
-          <code>risk_score</code> (1–10, security/compliance/legal urgency), and routed to
-          one <code>owner</code> (<code>UI</code>, <code>backend</code>, <code>sales</code>,
-          <code>security</code>), with a short <code>reasoning</code> string.
+          <div class="step-body">
+            <p><strong>Scoring</strong> — everything else is scored by an LLM against the rubric in
+            <code>criteria.md</code>: <code>value</code> (1–10), <code>effort</code> (1–10),
+            <code>risk_score</code> (1–10, security/compliance/legal urgency), and routed to
+            one <code>owner</code> (<code>UI</code>, <code>backend</code>, <code>sales</code>,
+            <code>security</code>), with a short <code>reasoning</code> string.</p>
+          </div>
         </li>
         <li>
-          <strong>Ranking</strong> — requests with risk at or above the urgent threshold are
-          ranked first (risk desc, then value desc, no effort penalty); everyone else is
-          ranked by <code>value − 0.5 × effort</code>, highest first.
+          <div class="step-body">
+            <p><strong>Ranking</strong> — requests with risk at or above the urgent threshold are
+            ranked first (risk desc, then value desc, no effort penalty); everyone else is
+            ranked by <code>value − 0.5 × effort</code>, highest first.</p>
+          </div>
         </li>
         <li>
-          <strong>Output</strong> — three files: <code>digest.md</code> (every request,
-          ranked), <code>alerts.md</code> (urgent requests only), and <code>failures.md</code>
-          (disagreements against the reference ranking). This viewer reads the same
-          underlying data as those files.
+          <div class="step-body">
+            <p><strong>Output</strong> — three files: <code>digest.md</code> (every request,
+            ranked), <code>alerts.md</code> (urgent requests only), and <code>failures.md</code>
+            (disagreements against the reference ranking). This viewer reads the same
+            underlying data as those files.</p>
+          </div>
         </li>
       </ol>
       <p class="callout">
@@ -162,6 +175,12 @@
         of the current queue would it clear?" — still only a recommendation for the admin to
         weigh, never a build decision made automatically.
       </p>
+      <ul class="checklist">
+        <li>Reads the ranked backlog, not new input</li>
+        <li>Estimates overlap with a proposed fix</li>
+        <li>Surfaces effort-vs-backlog tradeoff</li>
+        <li>Recommendation only, never a build trigger</li>
+      </ul>
       <p class="muted">No data, scores, or predictions for this layer exist yet. This panel
       describes an intended direction only.</p>
     </section>

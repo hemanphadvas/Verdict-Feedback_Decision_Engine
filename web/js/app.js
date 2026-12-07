@@ -18,7 +18,7 @@
   // ---- Theme ----
   function initTheme() {
     var saved = localStorage.getItem("verdict-theme");
-    var theme = saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    var theme = saved || "dark";
     document.documentElement.setAttribute("data-theme", theme);
     document.getElementById("theme-toggle").addEventListener("click", function () {
       var current = document.documentElement.getAttribute("data-theme");
@@ -78,19 +78,27 @@
     });
   }
 
+  function ownerBadge(owner) {
+    return '<span class="badge badge-owner" data-owner="' + esc(owner) + '">' + esc(owner) + '</span>';
+  }
+
   function buildCard(r) {
     var card = document.createElement("div");
-    card.className = "card";
+    card.className = "row-card";
     card.innerHTML =
-      '<div class="card-top">' +
-        '<span class="card-id">' + esc(r.id) + '</span>' +
-        '<span class="badge badge-risk-high">risk ' + fmtVal(r.risk_score) + '</span>' +
-      '</div>' +
-      '<p class="card-subject">' + esc(r.subject) + '</p>' +
-      '<div class="card-meta">' +
-        '<span>' + (r.customer ? esc(r.customer.name) + ' (T' + r.customer.tier + ')' : 'unknown customer') + '</span>' +
-        '<span class="badge badge-owner">' + esc(r.owner) + '</span>' +
-        '<span>value ' + fmtVal(r.value) + ' · effort ' + fmtVal(r.effort) + '</span>' +
+      '<span class="stat-pill danger">' +
+        '<span class="caret">▲</span>' + fmtVal(r.risk_score) +
+      '</span>' +
+      '<div class="row-body">' +
+        '<div class="row-top">' +
+          '<span class="row-id">' + esc(r.id) + '</span>' +
+          ownerBadge(r.owner) +
+        '</div>' +
+        '<p class="row-subject">' + esc(r.subject) + '</p>' +
+        '<div class="row-meta">' +
+          '<span>' + (r.customer ? esc(r.customer.name) + ' (T' + r.customer.tier + ')' : 'unknown customer') + '</span>' +
+          '<span>value ' + fmtVal(r.value) + ' · effort ' + fmtVal(r.effort) + '</span>' +
+        '</div>' +
       '</div>';
     card.addEventListener("click", function () { openDrawer(r); });
     return card;
@@ -136,9 +144,12 @@
 
     rows.forEach(function (r) {
       var tr = document.createElement("tr");
-      if (r.urgent) tr.style.setProperty("background", "transparent");
+      var rankPillClass = "stat-pill sm" + (r.urgent ? " danger" : "");
+      var kbBadge = r.kb_covered
+        ? '<span class="badge badge-kb-yes">yes (' + esc(r.kb_article) + ')</span>'
+        : '<span class="badge badge-kb-no">no</span>';
       tr.innerHTML =
-        '<td>' + (r.agent_rank === null ? "–" : r.agent_rank) + '</td>' +
+        '<td><span class="' + rankPillClass + '">' + (r.agent_rank === null ? "–" : r.agent_rank) + '</span></td>' +
         '<td>' + esc(r.id) + '</td>' +
         '<td class="subject-cell">' + esc(r.subject) + '</td>' +
         '<td>' + (r.customer ? esc(r.customer.name) : "unknown") + '</td>' +
@@ -146,8 +157,8 @@
         '<td>' + fmtVal(r.value) + '</td>' +
         '<td>' + fmtVal(r.effort) + '</td>' +
         '<td>' + fmtVal(r.risk_score) + '</td>' +
-        '<td>' + esc(r.owner) + '</td>' +
-        '<td>' + (r.kb_covered ? "yes (" + esc(r.kb_article) + ")" : "no") + '</td>' +
+        '<td>' + ownerBadge(r.owner) + '</td>' +
+        '<td>' + kbBadge + '</td>' +
         '<td>' + (r.reference_rank === null || r.reference_rank === undefined ? "–" : r.reference_rank) + '</td>';
       tr.addEventListener("click", function () { openDrawer(r); });
       tbody.appendChild(tr);
@@ -221,7 +232,7 @@
       scoresBlock +
       '<div class="drawer-section">' +
         '<h4>Routing</h4>' +
-        '<p><span class="badge badge-owner">' + esc(r.owner) + '</span></p>' +
+        '<p>' + ownerBadge(r.owner) + '</p>' +
       '</div>' +
       '<div class="drawer-section">' +
         '<h4>Reasoning</h4>' +
@@ -266,22 +277,24 @@
 
     items.forEach(function (item) {
       var card = document.createElement("div");
-      card.className = "card";
+      card.className = "panel";
+      card.style.padding = "14px 16px";
+      card.style.marginBottom = "0";
       card.innerHTML =
-        '<div class="card-top">' +
-          '<span class="card-id">' + esc(item.id) + '</span>' +
+        '<div class="row-top">' +
+          '<span class="row-id">' + esc(item.id) + '</span>' +
           '<span class="badge badge-owner">Δ rank ' + item.rank_delta + '</span>' +
         '</div>' +
-        '<p class="card-subject">' + esc(item.subject) + '</p>' +
+        '<p class="row-subject" style="white-space:normal;">' + esc(item.subject) + '</p>' +
         '<div class="ref-compare">' +
-          '<div><strong>Agent</strong><br>rank ' + item.agent_rank +
+          '<div><strong>Agent</strong>rank ' + item.agent_rank +
             ', value ' + fmtVal(item.agent.value) + ', effort ' + fmtVal(item.agent.effort) +
             ', risk ' + fmtVal(item.agent.risk_score) + ', owner ' + esc(item.agent.owner) + '</div>' +
-          '<div><strong>Reference</strong><br>rank ' + item.hand_rank +
+          '<div><strong>Reference</strong>rank ' + item.hand_rank +
             ', value ' + fmtVal(item.reference.value) + ', effort ' + fmtVal(item.reference.effort) +
             ', owner ' + esc(item.reference.owner) + '</div>' +
-        '</div>' +
-        '<p class="card-meta" style="margin-top:8px;">' + esc(item.agent.reasoning) + '</p>' +
+        '</div>' + /* strong is display:block via CSS, so no <br> needed */
+        '<p class="row-meta" style="margin-top:8px;">' + esc(item.agent.reasoning) + '</p>' +
         (item.reference.note ? '<p class="muted">Reference note: ' + esc(item.reference.note) + '</p>' : '');
       list.appendChild(card);
     });
