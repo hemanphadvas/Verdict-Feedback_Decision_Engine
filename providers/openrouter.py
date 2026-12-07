@@ -11,6 +11,7 @@ def generate(prompt: str) -> str:
     payload = {
         "model": config.OPENROUTER_MODEL,
         "messages": [{"role": "user", "content": prompt}],
+        "temperature": 0,
     }
     response = request_with_retry("POST", url, headers=headers, json=payload)
     return response.json()["choices"][0]["message"]["content"]

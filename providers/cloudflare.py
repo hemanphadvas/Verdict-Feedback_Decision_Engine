@@ -11,7 +11,7 @@ def _run_url(model: str) -> str:
 def generate(prompt: str) -> str:
     url = _run_url(config.CLOUDFLARE_MODEL)
     headers = {"Authorization": f"Bearer {config.CLOUDFLARE_API_TOKEN}"}
-    payload = {"messages": [{"role": "user", "content": prompt}]}
+    payload = {"messages": [{"role": "user", "content": prompt}], "temperature": 0}
     response = request_with_retry("POST", url, headers=headers, json=payload)
     return response.json()["result"]["response"]
 

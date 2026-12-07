@@ -13,7 +13,10 @@ def _keys():
 
 
 def generate(prompt: str) -> str:
-    payload = {"contents": [{"parts": [{"text": prompt}]}]}
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0},
+    }
     errors = []
     for key in _keys():
         url = f"{BASE_URL}/models/{config.GEMINI_MODEL}:generateContent?key={key}"

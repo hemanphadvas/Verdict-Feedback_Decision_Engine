@@ -60,11 +60,26 @@ Get free-tier keys at: Google AI Studio (Gemini), console.groq.com (Groq),
 openrouter.ai (OpenRouter), the Cloudflare dashboard (Workers AI), and
 platform.deepseek.com (DeepSeek).
 
+Generation is called with temperature 0 on every provider, so a cache hit
+and a fresh API call are expected to agree.
+
+## Cache
+
+Every embedding and score result is cached in the committed `cache.json`,
+keyed by request/item id plus a hash of `criteria.md` and the model name
+in use. A normal `python main.py` reads the cache and makes **no API
+calls at all** — this is how `sample-output/` can be reproduced without a
+key. Run `python main.py --fresh` to ignore the cache, call the API for
+everything, and overwrite `cache.json` with the new results (e.g. after
+editing `criteria.md`, switching models, or changing the request data).
+
 ## Project structure
 
 ```
 main.py              CLI entry point
 config.py             PROVIDER setting + env-var-backed API key placeholders
+cache_store.py         JSON cache keyed by request/item id + criteria.md hash + model name
+cache.json              committed cache; lets main.py run with no API key
 providers/
   gemini.py           default provider; also the embeddings fallback for the rest
   groq.py             1st fallback

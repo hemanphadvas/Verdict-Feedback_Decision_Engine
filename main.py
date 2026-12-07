@@ -11,11 +11,13 @@ Writes out/digest.md, out/alerts.md, out/failures.md.
 This tool only ranks and routes requests. It never takes action on them.
 An admin reviews the output and makes the final decision.
 """
+import argparse
 import json
 import math
 import re
 from pathlib import Path
 
+import cache_store
 import config
 import providers
 
@@ -48,14 +50,44 @@ def load_kb_articles():
     return articles
 
 
-def embed_kb_articles(articles):
+def current_generate_model_name() -> str:
+    return {
+        "gemini": config.GEMINI_MODEL,
+        "groq": config.GROQ_MODEL,
+        "openrouter": config.OPENROUTER_MODEL,
+        "cloudflare": config.CLOUDFLARE_MODEL,
+        "deepseek": config.DEEPSEEK_MODEL,
+    }[config.PROVIDER]
+
+
+def current_embed_model_name() -> str:
+    # Every provider's embed() routes to Gemini's embeddings endpoint except
+    # OpenRouter, which has its own (see providers/*.py) - mirrored here so
+    # the cache key matches whichever model actually produced the embedding.
+    if config.PROVIDER == "openrouter":
+        return config.OPENROUTER_EMBED_MODEL
+    return config.GEMINI_EMBED_MODEL
+
+
+def embed_kb_articles(articles, cache, fresh, embed_model_name):
     for article in articles:
+        key = cache_store.embedding_key("kb", article["id"], embed_model_name)
+        if not fresh and key in cache["embeddings"]:
+            article["embedding"] = cache["embeddings"][key]
+            continue
         article["embedding"] = providers.embed(article["text"])
+        cache["embeddings"][key] = article["embedding"]
     return articles
 
 
-def check_kb_coverage(request_text, kb_articles):
-    query_embedding = providers.embed(request_text)
+def check_kb_coverage(request_id, request_text, kb_articles, cache, fresh, embed_model_name):
+    key = cache_store.embedding_key("req", request_id, embed_model_name)
+    if not fresh and key in cache["embeddings"]:
+        query_embedding = cache["embeddings"][key]
+    else:
+        query_embedding = providers.embed(request_text)
+        cache["embeddings"][key] = query_embedding
+
     best_article = None
     best_score = -1.0
     for article in kb_articles:
@@ -100,7 +132,11 @@ def clamp_1_10(value) -> int:
     return min(10, max(1, int(value)))
 
 
-def score_request(request, customer, criteria_text) -> dict:
+def score_request(request, customer, criteria_text, cache, fresh, model_name) -> dict:
+    key = cache_store.score_key(request["id"], criteria_text, model_name)
+    if not fresh and key in cache["scores"]:
+        return dict(cache["scores"][key])
+
     prompt = build_scoring_prompt(request, customer, criteria_text)
 
     parsed = None
@@ -119,13 +155,15 @@ def score_request(request, customer, criteria_text) -> dict:
     if owner not in OWNER_OPTIONS:
         owner = "backend"
 
-    return {
+    result = {
         "value": clamp_1_10(parsed["value"]),
         "effort": clamp_1_10(parsed["effort"]),
         "risk_score": clamp_1_10(parsed["risk_score"]),
         "owner": owner,
         "reasoning": parsed.get("reasoning", ""),
     }
+    cache["scores"][key] = result
+    return result
 
 
 def priority_score(value: int, effort: int) -> float:
@@ -145,12 +183,17 @@ def agent_sort_key(r):
     return (1, -priority_score(r["value"], r["effort"]))
 
 
-def process_requests(requests_data, customers_by_id, kb_articles, criteria_text):
+def process_requests(
+    requests_data, customers_by_id, kb_articles, criteria_text,
+    cache, fresh, embed_model_name, generate_model_name,
+):
     results = []
     for request in requests_data:
         customer = customers_by_id.get(request["customer_id"])
         request_text = f"{request['subject']}\n\n{request['description']}"
-        covered, matched_article, similarity = check_kb_coverage(request_text, kb_articles)
+        covered, matched_article, similarity = check_kb_coverage(
+            request["id"], request_text, kb_articles, cache, fresh, embed_model_name
+        )
 
         if covered:
             results.append({
@@ -172,7 +215,7 @@ def process_requests(requests_data, customers_by_id, kb_articles, criteria_text)
             print(f"  {request['id']}: KB covered by '{matched_article['id']}' (sim={similarity:.3f}) - skipped")
             continue
 
-        scored = score_request(request, customer, criteria_text)
+        scored = score_request(request, customer, criteria_text, cache, fresh, generate_model_name)
         results.append({
             "request": request,
             "customer": customer,
@@ -335,6 +378,18 @@ def write_failures(ranked_results, labels: dict, path: Path):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--fresh",
+        action="store_true",
+        help=(
+            "Ignore cache.json: call the API for every embedding and score "
+            "instead of reading a cached result, then overwrite cache.json "
+            "with the new results."
+        ),
+    )
+    args = parser.parse_args()
+
     OUT_DIR.mkdir(exist_ok=True)
 
     requests_data = load_json(DATA_DIR / "requests.json")
@@ -343,20 +398,32 @@ def main():
     criteria_text = (BASE_DIR / "criteria.md").read_text()
     labels = load_json(BASE_DIR / "labels.json")["labels"]
 
+    cache = cache_store.load()
+    embed_model_name = current_embed_model_name()
+    generate_model_name = current_generate_model_name()
+
     print(f"Provider: {config.PROVIDER}")
+    if args.fresh:
+        print("--fresh: ignoring cache.json, calling the API for every embedding and score.")
     print("Loading and embedding knowledge-base articles...")
-    kb_articles = embed_kb_articles(load_kb_articles())
+    kb_articles = embed_kb_articles(load_kb_articles(), cache, args.fresh, embed_model_name)
     print(f"Loaded {len(kb_articles)} KB articles.")
 
     print(f"Processing {len(requests_data)} requests...")
-    results = process_requests(requests_data, customers_by_id, kb_articles, criteria_text)
+    results = process_requests(
+        requests_data, customers_by_id, kb_articles, criteria_text,
+        cache, args.fresh, embed_model_name, generate_model_name,
+    )
     ranked_results = rank_results(results)
 
     write_digest(ranked_results, OUT_DIR / "digest.md")
     write_alerts(ranked_results, OUT_DIR / "alerts.md")
     write_failures(ranked_results, labels, OUT_DIR / "failures.md")
 
+    cache_store.save(cache)
+
     print(f"Wrote digest.md, alerts.md, failures.md to {OUT_DIR}")
+    print(f"Cache: {cache_store.CACHE_PATH}")
 
 
 if __name__ == "__main__":
