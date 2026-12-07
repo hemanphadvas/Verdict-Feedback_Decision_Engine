@@ -1,0 +1,33 @@
+{
+  "_synthetic": true,
+  "_note": "Hand-labelled ground truth for the 24 requests NOT designed to be auto-resolved by the KB (req_001-req_006 are intentionally KB-covered and excluded here). rank 1 = highest priority. Produced by a human reviewer for comparison against the agent's own ranking in failures.md; the agent's rank is never authoritative over this.",
+  "labels": {
+    "req_007": {"rank": 6,  "value": 7, "effort": 3, "risk_score": 1, "owner": "UI"},
+    "req_008": {"rank": 16, "value": 4, "effort": 2, "risk_score": 1, "owner": "UI"},
+    "req_009": {"rank": 24, "value": 2, "effort": 4, "risk_score": 1, "owner": "UI"},
+    "req_010": {"rank": 3,  "value": 8, "effort": 3, "risk_score": 1, "owner": "UI"},
+    "req_011": {"rank": 21, "value": 4, "effort": 5, "risk_score": 1, "owner": "UI"},
+    "req_012": {"rank": 23, "value": 1, "effort": 1, "risk_score": 1, "owner": "UI"},
+
+    "req_013": {"rank": 8,  "value": 8, "effort": 6, "risk_score": 2, "owner": "backend"},
+    "req_014": {"rank": 13, "value": 6, "effort": 4, "risk_score": 1, "owner": "backend"},
+    "req_015": {"rank": 14, "value": 6, "effort": 5, "risk_score": 2, "owner": "backend"},
+    "req_016": {"rank": 17, "value": 6, "effort": 6, "risk_score": 1, "owner": "backend"},
+    "req_017": {"rank": 18, "value": 6, "effort": 6, "risk_score": 3, "owner": "backend"},
+    "req_018": {"rank": 15, "value": 5, "effort": 3, "risk_score": 1, "owner": "backend"},
+
+    "req_019": {"rank": 1,  "value": 9, "effort": 2, "risk_score": 1, "owner": "sales"},
+    "req_020": {"rank": 19, "value": 4, "effort": 2, "risk_score": 1, "owner": "sales"},
+    "req_021": {"rank": 10, "value": 6, "effort": 3, "risk_score": 3, "owner": "sales", "note": "Churn risk on a small account; human reviewer weighted retention higher than the raw tier would suggest."},
+    "req_022": {"rank": 11, "value": 7, "effort": 5, "risk_score": 4, "owner": "sales"},
+    "req_023": {"rank": 20, "value": 3, "effort": 2, "risk_score": 1, "owner": "sales"},
+    "req_024": {"rank": 2,  "value": 8, "effort": 2, "risk_score": 1, "owner": "sales"},
+
+    "req_025": {"rank": 12, "value": 7, "effort": 5, "risk_score": 8, "owner": "security"},
+    "req_026": {"rank": 9,  "value": 7, "effort": 4, "risk_score": 7, "owner": "security"},
+    "req_027": {"rank": 4,  "value": 8, "effort": 4, "risk_score": 10, "owner": "security"},
+    "req_028": {"rank": 7,  "value": 8, "effort": 5, "risk_score": 10, "owner": "security"},
+    "req_029": {"rank": 22, "value": 2, "effort": 1, "risk_score": 1, "owner": "security"},
+    "req_030": {"rank": 5,  "value": 7, "effort": 2, "risk_score": 9, "owner": "security"}
+  }
+}

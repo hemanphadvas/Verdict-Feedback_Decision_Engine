@@ -1,0 +1,17 @@
+[
+  {"id": "cust_01", "name": "Contoso Ltd", "tier": 1, "annual_revenue_usd": 480000000, "synthetic": true},
+  {"id": "cust_02", "name": "Fabrikam Inc", "tier": 1, "annual_revenue_usd": 450000000, "synthetic": true},
+  {"id": "cust_03", "name": "Northwind Traders", "tier": 2, "annual_revenue_usd": 210000000, "synthetic": true},
+  {"id": "cust_04", "name": "Adventure Works", "tier": 2, "annual_revenue_usd": 195000000, "synthetic": true},
+  {"id": "cust_05", "name": "Woodgrove Bank", "tier": 3, "annual_revenue_usd": 120000000, "synthetic": true},
+  {"id": "cust_06", "name": "Blue Yonder Airlines", "tier": 3, "annual_revenue_usd": 110000000, "synthetic": true},
+  {"id": "cust_07", "name": "Litware Inc", "tier": 4, "annual_revenue_usd": 68000000, "synthetic": true},
+  {"id": "cust_08", "name": "Proseware Inc", "tier": 4, "annual_revenue_usd": 61000000, "synthetic": true},
+  {"id": "cust_09", "name": "Trey Research", "tier": 5, "annual_revenue_usd": 34000000, "synthetic": true},
+  {"id": "cust_10", "name": "Tailspin Toys", "tier": 6, "annual_revenue_usd": 19000000, "synthetic": true},
+  {"id": "cust_11", "name": "Wingtip Toys", "tier": 6, "annual_revenue_usd": 17500000, "synthetic": true},
+  {"id": "cust_12", "name": "Relecloud", "tier": 7, "annual_revenue_usd": 9800000, "synthetic": true},
+  {"id": "cust_13", "name": "Fourth Coffee", "tier": 8, "annual_revenue_usd": 4200000, "synthetic": true},
+  {"id": "cust_14", "name": "Wide World Importers", "tier": 9, "annual_revenue_usd": 1600000, "synthetic": true},
+  {"id": "cust_15", "name": "Lamna Healthcare Co", "tier": 10, "annual_revenue_usd": 420000, "synthetic": true}
+]

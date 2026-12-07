@@ -1,1 +1,93 @@
-# Verdict-Feedback_Decision_Engine
+# Skcript Reasoning Layer
+
+A CLI that triages support/feature/sales/security requests: checks each one
+against a knowledge base first, scores the rest for value/effort/risk, and
+routes them to an owning team. **All data here is synthetic.** This layer
+only ranks and routes — an admin makes every final decision, never the agent.
+
+## How it works
+
+1. **KB check** — each request's text is embedded and compared by cosine
+   similarity against every article in `kb/`. If the best match clears
+   `config.KB_SIMILARITY_THRESHOLD`, the request is flagged as covered and
+   scoring is skipped for it.
+2. **Scoring** — everything else is scored by an LLM against the rubric in
+   `criteria.md`: `value` (1–10), `effort` (1–10), `risk_score` (1–10,
+   security/compliance/legal urgency), and routed to one `owner` (`UI`,
+   `backend`, `sales`, `security`), with a short `reasoning` string.
+3. **Ranking** — non-KB requests are ranked by `value - 0.5 * effort`,
+   highest first.
+4. **Output** — three files written to `out/`:
+   - `digest.md` — every request, ranked, with its owner and scores.
+   - `alerts.md` — only requests with `risk_score >= 9`, full reasoning.
+   - `failures.md` — requests where the agent's rank disagrees with the
+     hand-labelled rank in `labels.json` by `>= RANK_DISAGREEMENT_THRESHOLD`.
+
+Data flows one direction only: `data/` + `kb/` + `criteria.md` →
+LLM calls → `out/*.md`. Nothing loops back or writes to the inputs.
+
+## Provider abstraction
+
+`config.PROVIDER` picks the backend (`gemini` | `groq` | `openrouter` |
+`cloudflare` | `deepseek`) — one setting, swap and rerun, no other code
+changes. Each `providers/<name>.py` exposes `generate(prompt) -> str` and
+`embed(text) -> list[float]`.
+
+Groq, Cloudflare, and DeepSeek have no usable free-tier embeddings
+endpoint, so their `embed()` calls Gemini's instead (see the comment in
+each file). OpenRouter calls its own `/embeddings` endpoint directly.
+
+`main.py` calls `providers.generate()` / `providers.embed()`, which try the
+configured provider first, then fall back through the rest in order
+(`gemini -> groq -> openrouter -> cloudflare -> deepseek`, starting at
+whichever is configured) if one errors out.
+
+All calls sleep 1 second before firing and retry with backoff on HTTP 429
+(`providers/_common.py`). All API keys are read from environment
+variables — none are hardcoded anywhere in this repo.
+
+## Setup
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env   # fill in at least one provider's key
+export PROVIDER=gemini
+export GEMINI_API_KEY=your-key-here
+python main.py
+```
+
+Get free-tier keys at: Google AI Studio (Gemini), console.groq.com (Groq),
+openrouter.ai (OpenRouter), the Cloudflare dashboard (Workers AI), and
+platform.deepseek.com (DeepSeek).
+
+## Project structure
+
+```
+main.py              CLI entry point
+config.py             PROVIDER setting + env-var-backed API key placeholders
+providers/
+  gemini.py           default provider; also the embeddings fallback for the rest
+  groq.py             1st fallback
+  openrouter.py       2nd fallback
+  cloudflare.py       3rd fallback
+  deepseek.py         4th fallback
+  _common.py          shared rate-limit + 429-retry HTTP helper
+criteria.md            value/effort/risk scoring rubric + owner routing rules
+labels.json            hand-labelled rank/value/effort/owner for 24 of the 30 requests
+data/
+  requests.json        30 synthetic requests
+  customers.json        15 synthetic customers, tier 1 (largest) - 10 (smallest) by revenue
+kb/                     6 synthetic knowledge-base articles
+out/                    digest.md, alerts.md, failures.md (generated)
+```
+
+## Test data notes
+
+- `req_001`–`req_006` are written to closely match an existing KB article
+  and are expected to be auto-resolved (KB-covered), so they're excluded
+  from `labels.json`'s hand-labelled ranking.
+- `req_007`–`req_030` (24 requests) are hand-labelled in `labels.json` for
+  comparison in `failures.md`.
+- `req_025`, `req_027`, `req_028`, `req_030` are written as plausible
+  risk_score 9–10 candidates (active vulnerability report, overdue GDPR
+  deletion, IDOR, stolen credentials) to exercise `alerts.md`.

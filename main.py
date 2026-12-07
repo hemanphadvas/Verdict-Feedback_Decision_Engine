@@ -1,0 +1,302 @@
+"""
+Skcript Reasoning Layer CLI.
+
+Reads data/requests.json, data/customers.json and kb/*.md. For each
+request: checks the knowledge base first (cosine similarity on
+embeddings) and skips scoring if covered; otherwise scores value/effort/
+risk via an LLM against criteria.md, and routes it to an owner.
+
+Writes out/digest.md, out/alerts.md, out/failures.md.
+
+This tool only ranks and routes requests. It never takes action on them.
+An admin reviews the output and makes the final decision.
+"""
+import json
+import math
+import re
+from pathlib import Path
+
+import config
+import providers
+
+BASE_DIR = Path(__file__).parent
+DATA_DIR = BASE_DIR / "data"
+KB_DIR = BASE_DIR / "kb"
+OUT_DIR = BASE_DIR / "out"
+
+OWNER_OPTIONS = {"UI", "backend", "sales", "security"}
+
+
+def load_json(path: Path):
+    with open(path) as f:
+        return json.load(f)
+
+
+def cosine_similarity(a, b):
+    dot = sum(x * y for x, y in zip(a, b))
+    norm_a = math.sqrt(sum(x * x for x in a))
+    norm_b = math.sqrt(sum(y * y for y in b))
+    if norm_a == 0 or norm_b == 0:
+        return 0.0
+    return dot / (norm_a * norm_b)
+
+
+def load_kb_articles():
+    articles = []
+    for path in sorted(KB_DIR.glob("*.md")):
+        articles.append({"id": path.stem, "text": path.read_text()})
+    return articles
+
+
+def embed_kb_articles(articles):
+    for article in articles:
+        article["embedding"] = providers.embed(article["text"])
+    return articles
+
+
+def check_kb_coverage(request_text, kb_articles):
+    query_embedding = providers.embed(request_text)
+    best_article = None
+    best_score = -1.0
+    for article in kb_articles:
+        score = cosine_similarity(query_embedding, article["embedding"])
+        if score > best_score:
+            best_score = score
+            best_article = article
+    covered = best_score >= config.KB_SIMILARITY_THRESHOLD
+    return covered, best_article, best_score
+
+
+def build_scoring_prompt(request, customer, criteria_text):
+    customer_desc = (
+        f"{customer['name']} (tier {customer['tier']} of 10, "
+        f"annual revenue ${customer['annual_revenue_usd']:,})"
+        if customer
+        else "Unknown customer"
+    )
+    return f"""{criteria_text}
+
+---
+
+Score this request.
+
+Customer: {customer_desc}
+Request type: {request.get('type', 'unknown')}
+Subject: {request['subject']}
+Description: {request['description']}
+
+Respond with only the JSON object described above.
+"""
+
+
+def parse_llm_json(raw_text: str) -> dict:
+    match = re.search(r"\{.*\}", raw_text, re.DOTALL)
+    if not match:
+        raise ValueError(f"No JSON object found in LLM output: {raw_text!r}")
+    return json.loads(match.group(0))
+
+
+def clamp_1_10(value) -> int:
+    return min(10, max(1, int(value)))
+
+
+def score_request(request, customer, criteria_text) -> dict:
+    prompt = build_scoring_prompt(request, customer, criteria_text)
+    raw = providers.generate(prompt)
+    parsed = parse_llm_json(raw)
+
+    owner = parsed.get("owner", "backend")
+    if owner not in OWNER_OPTIONS:
+        owner = "backend"
+
+    return {
+        "value": clamp_1_10(parsed["value"]),
+        "effort": clamp_1_10(parsed["effort"]),
+        "risk_score": clamp_1_10(parsed["risk_score"]),
+        "owner": owner,
+        "reasoning": parsed.get("reasoning", ""),
+    }
+
+
+def priority_score(value: int, effort: int) -> float:
+    return value - 0.5 * effort
+
+
+def process_requests(requests_data, customers_by_id, kb_articles, criteria_text):
+    results = []
+    for request in requests_data:
+        customer = customers_by_id.get(request["customer_id"])
+        request_text = f"{request['subject']}\n\n{request['description']}"
+        covered, matched_article, similarity = check_kb_coverage(request_text, kb_articles)
+
+        if covered:
+            results.append({
+                "request": request,
+                "customer": customer,
+                "kb_covered": True,
+                "kb_article": matched_article["id"],
+                "kb_similarity": round(similarity, 3),
+                "value": None,
+                "effort": None,
+                "risk_score": None,
+                "owner": "self-serve (KB)",
+                "reasoning": (
+                    f"Covered by knowledge-base article '{matched_article['id']}' "
+                    f"(cosine similarity {similarity:.3f} >= threshold "
+                    f"{config.KB_SIMILARITY_THRESHOLD}). Scoring skipped."
+                ),
+            })
+            print(f"  {request['id']}: KB covered by '{matched_article['id']}' (sim={similarity:.3f}) - skipped")
+            continue
+
+        scored = score_request(request, customer, criteria_text)
+        results.append({
+            "request": request,
+            "customer": customer,
+            "kb_covered": False,
+            "kb_article": None,
+            "kb_similarity": round(similarity, 3),
+            **scored,
+        })
+        print(f"  {request['id']}: value={scored['value']} effort={scored['effort']} "
+              f"risk={scored['risk_score']} owner={scored['owner']}")
+    return results
+
+
+def rank_results(results):
+    scored = [r for r in results if not r["kb_covered"]]
+    scored.sort(key=lambda r: priority_score(r["value"], r["effort"]), reverse=True)
+    for i, r in enumerate(scored, start=1):
+        r["agent_rank"] = i
+
+    unscored = [r for r in results if r["kb_covered"]]
+    for r in unscored:
+        r["agent_rank"] = None
+
+    return scored + unscored
+
+
+def write_digest(ranked_results, path: Path):
+    lines = [
+        "# Request Digest (synthetic data)",
+        "",
+        "This is a ranking and routing recommendation only. "
+        "An admin makes the final decision on every request below.",
+        "",
+        "| Rank | ID | Subject | Customer (tier) | Value | Effort | Risk | Owner | KB Covered |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for r in ranked_results:
+        req = r["request"]
+        cust = r["customer"]
+        cust_label = f"{cust['name']} (T{cust['tier']})" if cust else "unknown"
+        rank = r["agent_rank"] if r["agent_rank"] is not None else "-"
+        value = r["value"] if r["value"] is not None else "-"
+        effort = r["effort"] if r["effort"] is not None else "-"
+        risk = r["risk_score"] if r["risk_score"] is not None else "-"
+        kb = f"yes ({r['kb_article']})" if r["kb_covered"] else "no"
+        lines.append(
+            f"| {rank} | {req['id']} | {req['subject']} | {cust_label} | "
+            f"{value} | {effort} | {risk} | {r['owner']} | {kb} |"
+        )
+    path.write_text("\n".join(lines) + "\n")
+
+
+def write_alerts(ranked_results, path: Path):
+    alerts = [
+        r for r in ranked_results
+        if not r["kb_covered"] and r["risk_score"] is not None
+        and r["risk_score"] >= config.ALERT_RISK_THRESHOLD
+    ]
+    alerts.sort(key=lambda r: r["risk_score"], reverse=True)
+
+    lines = [
+        f"# Risk Alerts (risk score >= {config.ALERT_RISK_THRESHOLD}, synthetic data)",
+        "",
+        "For admin review only. No automatic action is taken on these requests.",
+        "",
+    ]
+    if not alerts:
+        lines.append("No requests crossed the alert threshold.")
+    for r in alerts:
+        req = r["request"]
+        cust = r["customer"]
+        lines.append(f"## {req['id']}: {req['subject']}")
+        lines.append(f"- Customer: {cust['name']} (tier {cust['tier']})" if cust else "- Customer: unknown")
+        lines.append(f"- Risk score: {r['risk_score']}/10")
+        lines.append(f"- Value: {r['value']}/10, Effort: {r['effort']}/10")
+        lines.append(f"- Routed to: {r['owner']}")
+        lines.append(f"- Reasoning: {r['reasoning']}")
+        lines.append("")
+    path.write_text("\n".join(lines) + "\n")
+
+
+def write_failures(ranked_results, labels: dict, path: Path):
+    lines = [
+        f"# Rank Disagreements vs Hand-Labelled Data (synthetic, threshold={config.RANK_DISAGREEMENT_THRESHOLD})",
+        "",
+        "Disagreements between this layer's rank and the hand-labelled rank "
+        "in labels.json, where |agent_rank - hand_rank| >= the threshold above. "
+        "For admin review; the agent's rank is not authoritative.",
+        "",
+    ]
+
+    disagreements = []
+    for r in ranked_results:
+        if r["kb_covered"]:
+            continue
+        label = labels.get(r["request"]["id"])
+        if not label:
+            continue
+        diff = abs(r["agent_rank"] - label["rank"])
+        if diff >= config.RANK_DISAGREEMENT_THRESHOLD:
+            disagreements.append((diff, r, label))
+
+    disagreements.sort(key=lambda t: t[0], reverse=True)
+
+    if not disagreements:
+        lines.append("No disagreements at or above the threshold.")
+    for diff, r, label in disagreements:
+        req = r["request"]
+        lines.append(f"## {req['id']}: {req['subject']}")
+        lines.append(f"- Agent rank: {r['agent_rank']} (value {r['value']}, effort {r['effort']}, owner {r['owner']})")
+        lines.append(
+            f"- Hand-labelled rank: {label['rank']} "
+            f"(value {label.get('value')}, effort {label.get('effort')}, owner {label.get('owner')})"
+        )
+        lines.append(f"- Rank delta: {diff}")
+        lines.append(f"- Agent reasoning: {r['reasoning']}")
+        if label.get("note"):
+            lines.append(f"- Hand-label note: {label['note']}")
+        lines.append("")
+
+    path.write_text("\n".join(lines) + "\n")
+
+
+def main():
+    OUT_DIR.mkdir(exist_ok=True)
+
+    requests_data = load_json(DATA_DIR / "requests.json")
+    customers_data = load_json(DATA_DIR / "customers.json")
+    customers_by_id = {c["id"]: c for c in customers_data}
+    criteria_text = (BASE_DIR / "criteria.md").read_text()
+    labels = load_json(BASE_DIR / "labels.json")["labels"]
+
+    print(f"Provider: {config.PROVIDER}")
+    print("Loading and embedding knowledge-base articles...")
+    kb_articles = embed_kb_articles(load_kb_articles())
+    print(f"Loaded {len(kb_articles)} KB articles.")
+
+    print(f"Processing {len(requests_data)} requests...")
+    results = process_requests(requests_data, customers_by_id, kb_articles, criteria_text)
+    ranked_results = rank_results(results)
+
+    write_digest(ranked_results, OUT_DIR / "digest.md")
+    write_alerts(ranked_results, OUT_DIR / "alerts.md")
+    write_failures(ranked_results, labels, OUT_DIR / "failures.md")
+
+    print(f"Wrote digest.md, alerts.md, failures.md to {OUT_DIR}")
+
+
+if __name__ == "__main__":
+    main()
