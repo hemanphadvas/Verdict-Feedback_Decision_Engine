@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:db": "TEST_DATABASE_URL=${TEST_DATABASE_URL:-postgres://postgres@localhost:54329/postgres?host=/tmp} vitest run",
     "sync-seed": "node scripts/sync-seed.mjs",
     "calibrate-kb": "node scripts/calibrate-kb.mjs"
   },
