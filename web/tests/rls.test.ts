@@ -58,6 +58,12 @@ describe.skipIf(!DB_URL)('Row Level Security', () => {
     await expect(q('alice', `update requests set value = 10 where id = $1`, [own])).rejects.toThrow(/permission denied/);
   });
 
+  it('invited customers and vendors read the knowledge base (6 seed articles)', async () => {
+    expect((await q('alice', 'select count(*)::int as n from kb_documents'))[0].n).toBe(6);
+    expect((await q('vendor', 'select count(*)::int as n from kb_chunks'))[0].n).toBe(6);
+    await expect(q('alice', `delete from kb_documents`)).rejects.toThrow(/permission denied/);
+  });
+
   it('nobody but the service role reads the allowlist or the scoring log', async () => {
     await expect(q('alice', 'select * from vendor_allowlist')).rejects.toThrow(/permission denied/);
     await expect(q('vendor', 'select * from scoring_log')).rejects.toThrow(/permission denied/);

@@ -136,7 +136,7 @@ export class LiveStore extends BaseStore implements DataStore {
         unavailableReason: row.unavailable_reason,
       }));
       this.kb = ((k.data ?? []) as KbRow[]).map(
-        (d): KbArticle => ({ id: d.slug ?? d.id, title: d.title, body: d.body, source: d.source, synthetic: d.source === 'seed', chunks: d.kb_chunks?.[0]?.count ?? 0, createdAt: d.created_at }),
+        (d): KbArticle => ({ id: d.slug ?? d.id, docId: d.id, title: d.title, body: d.body, source: d.source, synthetic: d.source === 'seed', chunks: d.kb_chunks?.[0]?.count ?? 0, createdAt: d.created_at }),
       );
       this.status = 'ready';
       this.error = null;
@@ -216,6 +216,28 @@ export class LiveStore extends BaseStore implements DataStore {
       this.emit();
       throw new Error(error?.message ?? 'You do not have permission to change this request.');
     }
+  }
+
+  async uploadKb(file: File): Promise<void> {
+    if (!/\.(md|txt)$/i.test(file.name)) throw new Error(/\.pdf$/i.test(file.name) ? 'PDF is not supported in this release. Upload .md or .txt.' : 'Only .md and .txt files are supported.');
+    if (file.size > 200_000) throw new Error('Files are limited to 200 KB.');
+    const content = await file.text();
+    const res = await fetch('/api/kb', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await this.token()}` },
+      body: JSON.stringify({ filename: file.name, content }),
+    });
+    const j = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string };
+    if (!res.ok || !j.ok) throw new Error(j.message ?? `Upload failed (HTTP ${res.status})`);
+    await this.reload();
+  }
+
+  async deleteKb(id: string): Promise<void> {
+    const doc = this.kb.find((a) => a.id === id);
+    const res = await fetch(`/api/kb?id=${encodeURIComponent(doc?.docId ?? id)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${await this.token()}` } });
+    const j = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string };
+    if (!res.ok || !j.ok) throw new Error(j.message ?? `Delete failed (HTTP ${res.status})`);
+    await this.reload();
   }
 
   async setTier(customerId: string, tier: number): Promise<void> {

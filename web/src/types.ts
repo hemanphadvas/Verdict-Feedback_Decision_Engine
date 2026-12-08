@@ -87,6 +87,8 @@ export interface KbArticle {
   synthetic: boolean;
   chunks?: number;
   createdAt?: string | null;
+  /** kb_documents.id in Live mode (the visible id may be a seed slug) */
+  docId?: string;
 }
 
 export type StageId = 'received' | 'kb' | 'scoring' | 'ranked';
