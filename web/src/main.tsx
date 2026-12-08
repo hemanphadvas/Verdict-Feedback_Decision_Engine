@@ -7,7 +7,8 @@ import { LiveRoot } from './views/live/LiveRoot';
 import './styles.css';
 
 function isLiveHash() {
-  return /^#\/live(\/|$)/.test(location.hash);
+  // '?live=1' is the OAuth return URL (PKCE code exchange), '#/live' the in-app route.
+  return /^#\/live(\/|$)/.test(location.hash) || new URLSearchParams(location.search).get('live') === '1';
 }
 
 function Root() {

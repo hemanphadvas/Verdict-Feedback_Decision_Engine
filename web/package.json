@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:db": "TEST_DATABASE_URL=${TEST_DATABASE_URL:-postgres://postgres@localhost:54329/postgres?host=/tmp} vitest run",
-    "sync-seed": "node scripts/sync-seed.mjs",
+    "sync-seed": "node scripts/sync-seed.mjs && node scripts/gen-seed-sql.mjs",
     "calibrate-kb": "node scripts/calibrate-kb.mjs"
   },
   "engines": {
