@@ -172,7 +172,7 @@ function Home({ mine, name }: { mine: RequestItem[]; name: string }) {
         <h1 className="page-title">Welcome back, {name}</h1>
         <p className="page-sub">Tell the product team what you need. Every request is read, checked against the help centre and prioritised.</p>
       </div>
-      <div className="grid-3" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+      <div className="grid-4">
         {(
           [
             ['Open', counts.open],

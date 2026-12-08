@@ -119,6 +119,60 @@ A committed snapshot of one run against the synthetic data in `data/`,
 - [sample-output/alerts.md](sample-output/alerts.md)
 - [sample-output/failures.md](sample-output/failures.md)
 
+## Web app
+
+`web/` is a Vite + React + TypeScript app deployed on Vercel (Root Directory
+`web`; `web/vercel.json` sets the build command and `dist` output). Its
+serverless functions live in `web/api/` (TypeScript only, so Vercel never
+detects Python). The Python CLI above is unchanged.
+
+**What is live**
+
+- **Live demo (no sign-in, the main experience).** Customer portal and vendor
+  console side by side; on phones they become two tabs. Seed content is the 30
+  synthetic requests and 15 synthetic customers from the committed engine run
+  (`web/data/results.json`, written by `export_web_data.py`). Anything the
+  visitor adds or changes is stored in their browser only ("Reset demo" clears it).
+- **Live scoring of new requests** via `POST /api/score`: KB check
+  (gemini-embedding-001, 768 dims, cosine, threshold 0.82) and then scoring with
+  the same prompt and `criteria.md` as `main.py` (gemini-3.5-flash-lite,
+  temperature 0, 3 attempts, key rotation, 429 backoff). Limits are stored in
+  Supabase: 5 per IP per hour, `DAILY_SCORING_CAP` per UTC day (default 100), and
+  the `SCORING_ENABLED` kill switch. When scoring is off, limited or not
+  configured, the UI says "Live scoring unavailable right now" and the request
+  stays unscored; no score is ever estimated.
+- **Live workspace (invite-only beta).** Google sign-in through Supabase Auth,
+  shared database with Row Level Security (customers see only their own rows,
+  allowlisted vendors see everything and change status and tier), realtime
+  updates with a 10-second polling fallback, and KB upload (.md/.txt) for
+  vendors. Setup: [supabase/README.md](supabase/README.md).
+
+**What is not live**
+
+- Inbox and Skills are labelled "Next release" and do nothing.
+- Layer 2 is a concept page ("Designed, not built").
+- PDF upload is not supported.
+- The reference ranking on the Evaluation page is AI-drafted and pending owner review.
+- The 768-dim threshold check in [docs/kb-threshold-768.md](docs/kb-threshold-768.md)
+  was computed offline from the cached 3072-dim vectors, not from the live API.
+
+**Run it locally**
+
+```bash
+cd web
+npm install
+npm run dev          # Demo works without any keys; /api/* needs `vercel dev`
+npm test             # unit tests (sort-key parity, validation, limits, handlers)
+npm run test:db      # + RLS and quota tests against a local Postgres with pgvector
+npm run build
+```
+
+**Environment variables (Vercel):** `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
+`SUPABASE_SERVICE_ROLE_KEY` (used only inside `web/api/`), `GEMINI_API_KEY`,
+`GEMINI_API_KEY_2`, `GEMINI_API_KEY_3`, `SCORING_ENABLED`, `DAILY_SCORING_CAP`.
+
+Screenshots: [docs/screenshots/](docs/screenshots/).
+
 ## Technical report
 
 A full write-up of the architecture, scoring/ranking logic, caching design,

@@ -184,7 +184,7 @@ export function Queue() {
                 <th scope="col" className="hide-md">
                   Customer
                 </th>
-                <th scope="col">Tier</th>
+                <th scope="col" className="hide-xs">Tier</th>
                 <th scope="col" className="th-num" title="Value 1-10">
                   V
                 </th>
@@ -254,7 +254,7 @@ export function Queue() {
                           </span>
                         </td>
                         <td className="hide-md muted">{c?.name ?? '–'}</td>
-                        <td>{c ? <TierChip tier={c.tier} /> : '–'}</td>
+                        <td className="hide-xs">{c ? <TierChip tier={c.tier} /> : '–'}</td>
                         <td className="td-num">{r.value ?? <span className="subtle">–</span>}</td>
                         <td className="td-num">{r.effort ?? <span className="subtle">–</span>}</td>
                         <td className="td-num">
