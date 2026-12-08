@@ -1,212 +1,29 @@
-<!DOCTYPE html>
-<html lang="en" data-theme="dark">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Skcript Reasoning Layer — Results Viewer</title>
-<link rel="stylesheet" href="css/style.css">
-</head>
-<body>
-
-<div class="banner" role="note">
-  ⚠️ All requests, customers and ranks shown here are <strong>synthetic test data</strong>.
-  This is a results viewer for a ranking/routing layer — it never takes action.
-  <strong>The admin decides, the layer only ranks and routes.</strong>
-</div>
-
-<header class="topbar">
-  <div class="topbar-left">
-    <span class="logo-mark">S</span>
-    <div class="title-group">
-      <h1>Skcript Reasoning Layer</h1>
-      <span class="subtitle">Results Viewer</span>
-    </div>
-  </div>
-  <div class="topbar-right">
-    <a class="link-btn" href="https://github.com/hemanphadvas/Verdict-Feedback_Decision_Engine" target="_blank" rel="noopener">GitHub repo</a>
-    <a class="link-btn" href="https://github.com/hemanphadvas/Verdict-Feedback_Decision_Engine/blob/main/docs/verdict-technical-report.pdf" target="_blank" rel="noopener">Technical report (PDF)</a>
-    <button id="theme-toggle" class="icon-btn" aria-label="Toggle theme" title="Toggle light/dark theme">🌓</button>
-  </div>
-</header>
-
-<div class="tabs-wrap">
-  <nav class="tabs" role="tablist">
-    <button class="tab-btn active" data-tab="dashboard" role="tab" aria-selected="true">Dashboard</button>
-    <button class="tab-btn" data-tab="failures" role="tab" aria-selected="false">Failures</button>
-    <button class="tab-btn" data-tab="how" role="tab" aria-selected="false">How it works</button>
-    <button class="tab-btn" data-tab="layer2" role="tab" aria-selected="false">Layer 2</button>
-  </nav>
-</div>
-
-<main>
-
-  <!-- DASHBOARD TAB -->
-  <section id="tab-dashboard" class="tab-panel active">
-
-    <section id="urgent-panel" class="panel urgent-panel">
-      <h2>🚨 Urgent — risk <span id="urgent-threshold"></span>+</h2>
-      <p class="muted">Ranked above everything else: risk desc, then value desc, no effort penalty.</p>
-      <div id="urgent-list" class="card-list"></div>
-      <p id="urgent-empty" class="muted" hidden>No requests at or above the urgent risk threshold.</p>
-    </section>
-
-    <section class="panel">
-      <div class="panel-header">
-        <h2>Ranked Requests</h2>
-        <div class="filters">
-          <label>Owner
-            <select id="filter-owner">
-              <option value="">All</option>
-            </select>
-          </label>
-          <label>KB Covered
-            <select id="filter-kb">
-              <option value="">All</option>
-              <option value="yes">Yes</option>
-              <option value="no">No</option>
-            </select>
-          </label>
-          <label>
-            <input type="checkbox" id="filter-urgent-only"> Urgent only
-          </label>
-        </div>
-      </div>
-
-      <div class="table-wrap">
-        <table id="results-table">
-          <thead>
-            <tr>
-              <th>Rank</th>
-              <th>ID</th>
-              <th>Subject</th>
-              <th>Customer</th>
-              <th>Tier</th>
-              <th>Value</th>
-              <th>Effort</th>
-              <th>Risk</th>
-              <th>Owner</th>
-              <th>KB</th>
-              <th>Ref. Rank</th>
-            </tr>
-          </thead>
-          <tbody id="results-tbody"></tbody>
-        </table>
-      </div>
-      <p id="results-empty" class="muted" hidden>No requests match the current filters.</p>
-    </section>
-
-  </section>
-
-  <!-- FAILURES TAB -->
-  <section id="tab-failures" class="tab-panel">
-    <section class="panel">
-      <h2>Rank Disagreements vs Reference Ranking</h2>
-      <p class="muted">
-        Comparing this layer's rank against the <strong>reference ranking</strong> in
-        <code>labels.json</code> (synthetic data drafted during the build with an AI coding
-        assistant, pending review by the project owner). Shown where
-        <code>|agent_rank − reference_rank| ≥ threshold</code>.
-        The agent's rank is never authoritative over the reference ranking.
-      </p>
-      <p id="failures-summary" class="muted"></p>
-      <div id="failures-list" class="card-list"></div>
-      <p id="failures-empty" class="muted" hidden>No disagreements at or above the threshold.</p>
-    </section>
-  </section>
-
-  <!-- HOW IT WORKS TAB -->
-  <section id="tab-how" class="tab-panel">
-    <section class="panel">
-      <h2>How it works</h2>
-      <ol class="pipeline-steps">
-        <li>
-          <div class="step-body">
-            <p><strong>KB check</strong> — each request's text is embedded and compared by cosine
-            similarity against every article in <code>kb/</code>. If the best match clears
-            the KB similarity threshold, the request is flagged as covered and scoring is
-            skipped for it.</p>
-          </div>
-        </li>
-        <li>
-          <div class="step-body">
-            <p><strong>Scoring</strong> — everything else is scored by an LLM against the rubric in
-            <code>criteria.md</code>: <code>value</code> (1–10), <code>effort</code> (1–10),
-            <code>risk_score</code> (1–10, security/compliance/legal urgency), and routed to
-            one <code>owner</code> (<code>UI</code>, <code>backend</code>, <code>sales</code>,
-            <code>security</code>), with a short <code>reasoning</code> string.</p>
-          </div>
-        </li>
-        <li>
-          <div class="step-body">
-            <p><strong>Ranking</strong> — requests with risk at or above the urgent threshold are
-            ranked first (risk desc, then value desc, no effort penalty); everyone else is
-            ranked by <code>value − 0.5 × effort</code>, highest first.</p>
-          </div>
-        </li>
-        <li>
-          <div class="step-body">
-            <p><strong>Output</strong> — three files: <code>digest.md</code> (every request,
-            ranked), <code>alerts.md</code> (urgent requests only), and <code>failures.md</code>
-            (disagreements against the reference ranking). This viewer reads the same
-            underlying data as those files.</p>
-          </div>
-        </li>
-      </ol>
-      <p class="callout">
-        This layer only ranks and routes requests. It never takes action on them —
-        <strong>the admin decides, the layer only ranks and routes.</strong>
-      </p>
-    </section>
-  </section>
-
-  <!-- LAYER 2 TAB -->
-  <section id="tab-layer2" class="tab-panel">
-    <section class="panel layer2-panel">
-      <h2>Layer 2: predict before you build</h2>
-      <p class="design-intent-tag">Design intent only — nothing below is a real output of this system.</p>
-      <p>
-        This layer (Layer 1) ranks and routes requests that already exist. A natural next
-        step, not yet built, would be a second layer that forecasts a proposed feature's
-        likely result <em>before</em> it's built, against a success target the team itself
-        sets (a metric and a threshold, not one this layer invents).
-      </p>
-      <p>
-        It would return a range rather than a single number, along with the main drivers
-        behind that range and a confidence level — and after launch, compare the forecast
-        against what actually happened, so it learns from the company's own history over
-        time instead of staying static. Where the historical record doesn't support a
-        forecast, it would say "not enough data" rather than guess.
-      </p>
-      <ul class="checklist">
-        <li>Forecasts against a team-set success target</li>
-        <li>Returns a range, drivers, and a confidence level</li>
-        <li>Compares forecast vs. actual after launch</li>
-        <li>Learns from the company's own history over time</li>
-        <li>Says "not enough data" instead of guessing</li>
-        <li>Recommendation only, never a build trigger</li>
-      </ul>
-      <p class="muted">No data, scores, or predictions for this layer exist yet. This panel
-      describes an intended direction only.</p>
-    </section>
-  </section>
-
-</main>
-
-<!-- DETAIL DRAWER -->
-<div id="drawer-overlay" class="drawer-overlay" hidden></div>
-<aside id="drawer" class="drawer" hidden>
-  <button id="drawer-close" class="icon-btn drawer-close" aria-label="Close">✕</button>
-  <div id="drawer-content"></div>
-</aside>
-
-<footer>
-  <p class="muted">
-    Synthetic data only. Source:
-    <a href="https://github.com/hemanphadvas/Verdict-Feedback_Decision_Engine" target="_blank" rel="noopener">GitHub repo</a>
-    · <a href="https://github.com/hemanphadvas/Verdict-Feedback_Decision_Engine/blob/main/docs/verdict-technical-report.pdf" target="_blank" rel="noopener">Technical report (PDF)</a>
-  </p>
-</footer>
-
-<script src="js/app.js"></script>
-</body>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Verdict — Feedback Decision Engine. Checks each customer request against your knowledge base, scores value, effort and risk, and ranks it for the team." />
+    <meta name="color-scheme" content="light dark" />
+    <title>Verdict — Feedback Decision Engine</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <script>
+      // Apply the saved theme before first paint (no flash).
+      try {
+        var t = localStorage.getItem('verdict.theme');
+        if (t !== 'light' && t !== 'dark') t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Verdict needs JavaScript to run.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>
