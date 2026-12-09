@@ -1,191 +1,638 @@
-# Verdict Feedback Decision Engine — Technical Report
+# Verdict (Feedback Decision Engine): Technical Report, version 2
 
-*Repository: `hemanphadvas/Verdict-Feedback_Decision_Engine` (in-code name: "Skcript Reasoning Layer"). All data referenced in this report is synthetic.*
+*Repository: `hemanphadvas/Verdict-Feedback_Decision_Engine`. In-code name of the Python engine: "Skcript Reasoning Layer". **All seed data in this report is synthetic.***
 
-## 1. Problem and scope
+*Version 2 extends the original engine-only report with the web app (Vite + React + TypeScript in `web/`, serverless API in `web/api/`, Supabase, Gemini). Everything here describes what exists in the repository today. Anything that does not exist is labelled **Planned, not in the live app** or **Design, not implemented**.*
 
-Support, bug, feature, sales, and security requests come in as unstructured text with no consistent signal for how urgent or valuable each one is. Someone still has to read every request, decide whether it's already answered by existing documentation, estimate how much it's worth doing, and route it to the right team — and under volume, that triage is where things get dropped or mis-prioritized.
+## 1. Summary
 
-This project is a CLI tool that does the first pass of that triage automatically: it checks each request against a knowledge base, scores the rest against a written rubric for value, effort, and risk, routes each one to an owning team, and produces a ranked list plus a risk-alert list for an admin to review.
+**What Verdict is.** Support, bug, feature, sales and security requests arrive as free text with no consistent signal of how urgent or valuable each one is. Verdict does a first pass of triage for the team that has to read them:
 
-It is scoped deliberately narrowly:
+1. it checks whether the request is already answered by a help article (the knowledge base, "KB");
+2. if not, it scores the request for **value**, **effort** and **risk** against a written rubric and routes it to one owning team (UI, backend, sales or security);
+3. it ranks everything so that anything urgent (risk 9 or more) is pinned on top and the rest are ordered by `value - 0.5 x effort`;
+4. it shows its working: for every request the "Why this rank" panel states the scores, the exact rule applied and the model's reasoning.
 
-- It only reads `data/`, `kb/`, and `criteria.md`, and only writes to `out/`. Nothing it produces is written back into its own inputs.
-- It never takes action on a request — it does not reply to a customer, close a ticket, change a price, or revoke a credential. It produces three Markdown files for a human to read.
-- Every decision it makes (KB match, score, route, rank) is a recommendation. The code and its own output files say this explicitly: an admin makes every final decision.
-- All data in `data/`, `kb/`, and `labels.json` is synthetic, generated for this project. No real customer, request, or credential data is used anywhere.
+**Who it is for.** A product or support team (the "vendor") that receives feedback from many customers and wants a ranked, explained queue instead of an unsorted inbox. A person makes every decision; Verdict only ranks, routes and explains. It never replies to a customer, closes a ticket or acts on a request.
 
-This is Layer 1 of a larger reasoning layer concept — it ranks and routes. It does not forecast the outcome of proposed work or close the loop on the actions it recommends; see Section 8.
+**What is live today** (in the repository, built and tested):
 
-## 2. Architecture
+| Component | Status | Where |
+|---|---|---|
+| Python engine (CLI): KB check, scoring, ranking, committed cache, three output files | Built. `python main.py` reproduces `sample-output/` byte-for-byte with no API key | `main.py`, `cache_store.py`, `providers/`, `criteria.md` |
+| Web app, **Demo mode**: split view of customer portal and vendor console, guided tour, command palette, seed data and your own changes stored in the browser | Built | `web/src/` |
+| **Live scoring** of new requests, with a per-IP limit, a daily cap and a kill switch | Built (code and tests). Whether the hosted site has keys configured was not verified for this report | `web/api/score.ts`, `web/api/_lib/` |
+| **Live mode**: invite-only shared workspace with Google sign-in, row-level security, realtime updates, tier editing, KB upload | Built (code, migrations and tests). Not exercised against a hosted Supabase project in this report | `web/src/store/live.ts`, `web/api/requests.ts`, `web/api/kb.ts`, `supabase/migrations/` |
 
-```
-data/ + kb/ + criteria.md + labels.json  →  main.py  →  LLM calls (cached)  →  out/*.md
-```
+**What is not live:**
 
-Data flows one direction only. `main.py` loads the synthetic requests, customers, and knowledge-base articles, runs each request through the KB check and (if not covered) the scoring step, ranks the results, and writes three output files. Nothing loops back.
+| Item | Status |
+|---|---|
+| Gmail inbox agent (shown in the UI as "Inbox, Next release") | **Planned, not in the live app** |
+| Versioned KB "skills" with a diff and approval step (shown as "Skills, Next release") | **Planned, not in the live app** |
+| Layer 2, "predict before you build" (forecast a feature's result against a team-set target) | **Design, not implemented** |
+| PDF upload to the KB | Not supported (the upload endpoint refuses it with a clear message) |
 
-![Architecture diagram](diagrams/architecture.png)
+**What the evaluation shows, in one paragraph.** On 24 synthetic requests, the engine's owner routing matches the reference on 24 of 24, its risk scores match closely, but its rank order disagrees with the reference ranking by two or more places on 17 of 24 requests. The reference ranking was drafted with an AI coding assistant and is pending review by the project owner, so this measures agreement with a draft, not accuracy. Value scores track customer tier (Pearson correlation -0.91). All data is synthetic and no real-world request text has been tested. Section 8 gives the details.
 
-The four stages, detailed in Section 4:
+## 2. How to try it
 
-1. **KB check** — embed the request, compare by cosine similarity against every KB article, skip scoring if the best match clears the similarity threshold.
-2. **Scoring** — for everything not KB-covered, call an LLM with `criteria.md` and the request/customer details, parse a JSON object back (`value`, `effort`, `risk_score`, `owner`, `reasoning`).
-3. **Ranking** — sort by a formula that puts high-risk requests first, then by `value - 0.5 * effort`.
-4. **Output** — write `digest.md` (everything, ranked), `alerts.md` (risk ≥ 9 only), and `failures.md` (agent rank vs. the reference ranking in `labels.json`, where they disagree by enough to matter).
+**Live URL:** <https://verdict-feedback-decision-engine-ten.vercel.app>
 
-Every embedding and every score is read from, and written back to, a single committed JSON cache (`cache.json`), so the whole pipeline above can run with **zero API calls and no API key** once the cache is populated — see Section 5.
+> **Honesty note on this URL.** The build environment that produced this report could not reach the deployed site (outbound traffic to it is blocked), so the site itself was not opened. All screenshots were taken from a local production build of the same repository commit. Whether the hosted site currently has its Gemini and Supabase environment variables set was not verified. If scoring is not configured the app says so (see 3.12); the seed experience still works.
 
-## 3. Data
+| | **Demo mode** (recommended) | **Live mode** |
+|---|---|---|
+| Sign-in | None | Google sign-in, invite-only |
+| Data | 15 synthetic customers and 30 synthetic requests (committed engine run), plus whatever you add | Shared Supabase database; synthetic seed rows plus real submissions |
+| Where your changes are stored | In your browser (`localStorage`); "Reset demo" clears them | In the shared database |
+| New requests | Scored live by `/api/score` (if configured) under strict limits | Scored by `/api/requests` after the server verifies your sign-in |
+| Who sees what | You see both sides (customer and vendor) | Customers see only their own requests; allow-listed vendors see everything |
+| Entry | "Live demo", "Customer portal" or "Vendor console" on the start screen | Small "Sign in (invited accounts)" link; non-invited accounts get an "invite-only beta" screen |
 
-Everything under `data/`, `kb/`, and `labels.json` is synthetic and marked as such in the files themselves (`"synthetic": true` on every record, and a `_synthetic: true` flag in `labels.json`). No part of it comes from a real customer, request, or incident.
+**A 60-second path through Demo mode.** Open the site, choose **Live demo**. A five-step tour starts (skippable). In the customer pane open **Submit a request**, press a sample chip (urgent security issue, a question covered by a help article, or an ordinary feature request), then **Submit request**. On the vendor side watch the pipeline run, find the new row in the queue, open it to read "Why this rank", then press **Planned** and switch the left pane to **My requests** to see the customer's timeline change.
 
-**Requests — `data/requests.json`, 30 total.** Spread across five `type` values (support, bug, feature_request, billing, sales, security) and submitted across `2026-11-02` through `2026-11-24`. They're grouped by design intent:
+## 3. UI walkthrough
 
-- `req_001`–`req_006` (6 requests): written to closely resemble an existing KB article, to test the KB-coverage check.
-- `req_007`–`req_024` (18 requests): a mix of UI bugs, backend bugs/features, and sales inquiries, meant to exercise ordinary value/effort scoring and owner routing.
-- `req_025`–`req_030` (6 requests): all `type: "security"`, meant to exercise risk scoring and the owner-routing rule that a vulnerability still routes to `security` even when it touches the UI.
+Every screenshot below was captured from the running app in Demo mode at a device scale factor of 2. The numbered red boxes were drawn from the live bounding boxes of the elements they mark (`web/scripts/report-screenshots.cjs`), and the unannotated originals are in `docs/screenshots/raw/`. **Screenshots show seed data unless the caption says otherwise.** Two captions concern scoring: no model key was available when they were taken, so one run **replays the recorded engine output for seed request `req_028`** (clearly stated in its caption) and another shows the genuine "scoring unavailable" state.
 
-**Customers — `data/customers.json`, 15 total.** Each has a `tier` from 1 (`Contoso Ltd`, $480M annual revenue) to 10 (`Lamna Healthcare Co`, $420K annual revenue) and a corresponding `annual_revenue_usd`, strictly descending with tier. `criteria.md` instructs the LLM to let this tier pull the value score up or down (see Section 7 for what that does in practice).
+### 3.1 Start screen (mode picker)
 
-**Knowledge base — `kb/*.md`, 6 articles,** one per `req_001`–`req_006` topic: `password_reset.md`, `api_rate_limits.md`, `data_export_csv.md`, `mobile_offline_sync.md`, `invoice_download.md`, `webhook_retries.md`. Each is a short synthetic support article with a factual answer (e.g. the API rate limit is 600 req/min per key; webhook retries happen at 1 min/5 min/30 min/2 hr before giving up).
+![Start screen](screenshots/annotated/entry.png)
 
-**The deliberate traps, and what actually happened:**
+*Figure 1. Start screen. Mode picker. No marketing page: three ways in plus a small sign-in link for invited accounts.*
 
-- `req_001`–`req_006` were written to closely match a KB article, to test whether the embedding-based KB check would catch them. In the actual cached run, only **2 of the 6** cleared `KB_SIMILARITY_THRESHOLD = 0.82`: `req_003` (CSV export cap, similarity 0.825 against `data_export_csv`) and `req_006` (webhook retries, similarity 0.843 against `webhook_retries`). The other four scored below threshold and were scored normally instead of auto-resolved: `req_001` (password reset) at 0.726, `req_002` (429 rate limit errors) at 0.791, `req_005` (invoice download) at 0.777, and `req_004` (mobile offline sync) at 0.815 — close enough to the 0.82 line to be a near-miss rather than a clean pass or fail. This is a real result of running the pipeline, not a design assumption; see Section 7.
-- `req_025`, `req_027`, `req_028`, `req_030` were written as plausible `risk_score` 9–10 candidates — an active pen-test finding (reflected XSS), an overdue GDPR Article 17 deletion request, an IDOR vulnerability (one tenant can read another tenant's records by guessing an ID), and a stolen laptop with cached credentials — specifically to exercise `alerts.md`. All four were in fact scored 9 or 10 by the agent and appear in `alerts.md` (see Section 6 for how the agent's own risk scoring on this set compared to the reference ranking).
+1. Live demo (recommended): both sides in one split view
+2. Customer portal only
+3. Vendor console only
+4. Sign in (invited accounts): opens Live mode
+5. Command palette trigger (Ctrl/Cmd+K)
 
-**Reference ranking — `labels.json`.** A rank/value/effort/owner for the 24 requests not designed to be KB-auto-resolved (`req_007`–`req_030`), drafted during the build with an AI coding assistant and pending review by the project owner. This is referred to throughout this report, and in `failures.md`, as a **reference ranking** — a comparison point for the agent's output, not a verified target it is scored against (see Section 7).
+**What it shows.** No marketing page: the product name, one sentence about what it does, and three ways in. **What the user does.** Picks a card. The last choice is remembered (`localStorage` key `verdict.lastChoice`, wrapped in try/catch) and shown as a "Last used" badge; "Recommended" marks the split view. **Behind it.** Routing is hash-based (`#/demo`, `#/portal`, `#/console`, `#/live`), so every view is linkable and the static host needs no rewrite rules. The sign-in link opens Live mode, which first asks `/api/config` whether Supabase is configured.
 
-## 4. Pipeline in detail
+### 3.2 Live demo: the split view
 
-### 4.1 KB check
+![Live demo: split view](screenshots/annotated/split-home.png)
 
-For every request, `main.py` builds a query string from `f"{subject}\n\n{description}"`, embeds it with the configured embedding model (`providers.embed()`), and computes cosine similarity against the embedding of every KB article (`kb_articles`, embedded once up front). `cosine_similarity()` (`main.py:37-43`) is a plain dot-product-over-norms implementation with a divide-by-zero guard. The request is marked "covered" if:
+*Figure 2. Live demo: split view. Customer portal (left) and vendor console (right) over the same seed data. Seed data shown; nothing here was scored live.*
 
-```
-best_score >= config.KB_SIMILARITY_THRESHOLD   # 0.82
-```
+1. Always-visible mode badge: Demo, synthetic data, stored in this browser
+2. Persona switcher: 15 synthetic customers with their tier
+3. Portal tabs: Home, Submit a request, My requests, Help centre
+4. Vendor console navigation, including the two "Next release" items
+5. Ranked triage queue with urgent (risk 9+) pinned on top
 
-When covered, the matched article's id and the similarity score (rounded to 3 decimals) are recorded, `owner` is set to the literal string `"self-serve (KB)"`, `value`/`effort`/`risk_score` are all `None`, and scoring is skipped entirely for that request — no LLM call is made for it. When not covered, the (sub-threshold) similarity score is still recorded on the result for reference, and the request proceeds to scoring.
+**What it shows.** The customer portal on the left and the vendor console on the right, over the same store, so an action on one side is visible on the other immediately. **What the user does.** Switches persona, browses either side, submits requests, makes decisions. **Behind it.** In Demo mode a `DemoStore` holds the seed data and merges in anything saved under `localStorage` key `verdict.demo.v1`. Rankings are computed in the browser by the TypeScript port of the engine's sort key (Section 6), which is tested to reproduce all 28 seed ranks exactly. The mode badge is always visible, so it is never ambiguous whether data is synthetic and local (Demo) or shared (Live). On a phone the two panes become two tabs (3.11).
 
-The embedding model is `config.GEMINI_EMBED_MODEL` (default `gemini-embedding-001`) for every provider except OpenRouter, which uses its own `config.OPENROUTER_EMBED_MODEL` (default `openai/text-embedding-3-small`) — because Groq, Cloudflare, and DeepSeek have no usable free-tier embeddings endpoint, so their `embed()` calls route to Gemini's instead (see `providers/*.py`).
+### 3.3 The animated pipeline
 
-### 4.2 Scoring
+![Customer portal: submit a request](screenshots/annotated/portal-submit.png)
 
-For each non-covered request, `build_scoring_prompt()` (`main.py:102-121`) concatenates the full text of `criteria.md` with a block identifying the customer (name, tier out of 10, formatted annual revenue, or `"Unknown customer"` if the request's `customer_id` doesn't resolve), the request's `type`, `subject`, and `description`, and a final instruction to respond with only the JSON object `criteria.md` describes.
+*Figure 3. Customer portal: submit a request. Submit form with the three sample chips. 500-character cap with live counter.*
 
-`criteria.md` defines four fields the LLM must return, each with explicit scoring bands:
+1. Sample requests: urgent security issue, covered by a help article, ordinary feature request
+2. Request type
+3. Description, capped at 500 characters
+4. Character counter
+5. Submit
 
-- **`value` (1–10)** — combines customer importance and business impact. 9–10 is a Tier 1–2 customer blocked on a core workflow (or an expansion opportunity); 1–2 is a low-impact one-off from a Tier 9–10 customer. Customer tier is explicitly instructed to "pull the score up or down within the band set by the request's actual content."
-- **`effort` (1–10)** — engineering/ops cost to resolve, independent of value. 1–3 is a config change or canned response; 9–10 is a major feature or multi-team effort.
-- **`risk_score` (1–10)** — security/compliance/legal urgency, independent of value and effort. 9–10 is an active exploit, confirmed PII exposure, auth bypass, or an overdue legal/compliance deadline. The rubric explicitly notes a request can have low value/effort and still be a 9–10 on risk.
-- **`owner`** — exactly one of `UI`, `backend`, `sales`, `security`. If a request spans more than one area, it routes to whichever team must act first (the rubric's own example: a vulnerability found in the UI still routes to `security`, not `UI`).
+**What it shows.** The customer's "Submit a request" screen: type, subject, description with a live counter capped at 500 characters, and three sample chips that fill the form. **What the user does.** Fills the form (or taps a chip) and submits. **Behind it.** The browser validates (subject up to 120 characters, description 1 to 500), saves the request locally as "pending", and calls `POST /api/score`. The text is sent as data, and the server treats it as data (Section 5).
 
-`parse_llm_json()` (`main.py:124-128`) extracts the first `{...}` block from the raw response text with a regex and parses it as JSON — tolerant of a model wrapping the JSON in prose or a code fence, as long as the braces themselves are intact. `score_request()` (`main.py:135-166`) calls `providers.generate()` and retries up to **3 times** if `parse_llm_json()` raises (i.e. no valid JSON object is found in the response); if all 3 attempts fail, the original parse error is re-raised and the run stops. On success, `value`, `effort`, and `risk_score` are each clamped to the 1–10 integer range with `clamp_1_10()` regardless of what the model returned, and `owner` falls back to `"backend"` if the model returns anything outside the four allowed values.
+![Animated pipeline (mid-run)](screenshots/annotated/pipeline-mid.png)
 
-### 4.3 Routing
+*Figure 4. Animated pipeline (mid-run). Pipeline card on the vendor side. REPLAY: /api/score was intercepted and answered with the recorded engine output for seed request req_028, because no model key was available when the screenshot was taken. The card shows its "cached result" badge.*
 
-Routing is not a separate step — it's the `owner` field the LLM returns as part of the same JSON object scored in 4.2, validated against the fixed set `{"UI", "backend", "sales", "security"}` and defaulted to `"backend"` if invalid.
+1. Pipeline card: Received, KB check, Scoring, Ranked
+2. KB check: best article, similarity, threshold (0.614 < 0.82, so not covered)
+3. Scoring: value, effort, risk and owner returned by the engine
+4. Ranked: still placing the item in the queue
+5. Marks the result as a replayed (cached) real result
 
-### 4.4 Ranking
+**What it shows.** The vendor side runs **Received, KB check, Scoring, Ranked**. Each stage shows the real output of the API call: the best-matching article and its similarity against the 0.82 threshold, then value, effort, risk and owner. **What the user does.** Watches (or opens the row afterwards). **Behind it.** All numbers come from the server response; the delays between stages (about 650 to 700 ms each) only pace the reveal and are zero when the operating system asks for reduced motion. If the KB check covers the request, the Scoring and Ranked stages show "skipped" and the customer is pointed to the article. A "cached result" badge appears when the server returned an earlier real result for an identical input.
 
-`agent_sort_key()` (`main.py:177-183`) is the full ranking logic:
+![Item slotted into the queue](screenshots/annotated/pipeline-ranked.png)
+
+*Figure 5. Item slotted into the queue. After the pipeline finishes the new request appears in the queue with a "new" marker; items it displaced show how far they moved. Same replay as the previous screenshot.*
+
+1. The new request, marked "new" and flagged Live
+2. Pipeline result: rank and "pinned as urgent"
+3. Rows pushed down show a ▼ delta
+4. Ranked count went from 28 to 29
+5. Customer side: the submitted request and its status timeline
+
+**What it shows.** After the pipeline finishes, the request is slotted into the queue with a "new" marker; rows it pushed down show how far they moved (the highlight fades after a few seconds). The request is flagged **Live** so it can never be mistaken for seed data. **Behind it.** `rankRequests` re-ranks everything in the store; the urgent rule put this request at rank 2 of 29, just below `req_028`.
+
+### 3.4 Customer portal
+
+![Customer portal: home](screenshots/annotated/portal-home.png)
+
+*Figure 6. Customer portal: home. Counts and recent activity for the selected customer (seed data).*
+
+1. Customer and tier (synthetic)
+2. Open, Planned, Shipped, Answered counts
+3. Recent activity
+
+**Home** shows counts of the customer's open, planned, shipped and answered requests and their recent activity. The **persona switcher** (Demo only) lists the 15 synthetic customers with their tier; in Live mode a customer is bound to their own account and has no switcher.
+
+![Customer portal: help centre](screenshots/annotated/portal-help.png)
+
+*Figure 7. Customer portal: help centre. The six synthetic KB articles with search. These are the same articles the KB check compares requests against.*
+
+1. Search articles
+2. An article: opens as safe-rendered text
+
+**Help centre** lists the six synthetic KB articles with client-side search (all words must match the title or body). Article text is rendered by a small safe renderer (headings, lists, `code`, bold) that builds React elements and never uses `innerHTML`, so customer-written or uploaded text can only ever appear as text.
+
+**My requests** (shown in 3.7) lists each request with a status timeline: **Submitted, Under review, Planned, Shipped**, or **Submitted, Answered by help article** when the KB deflected it, or ending in **Declined**. Seed statuses are not invented decisions: KB-covered requests are "answered" and everything the engine ranked is "under review".
+
+### 3.5 Vendor console
+
+The console has a left sidebar (a scrolling chip row on a phone): Overview, Triage queue, Alerts, Customers, Knowledge base, Evaluation, Layer 2 (a concept page, **Design, not implemented**), and the two "Next release" items (**Planned, not in the live app**).
+
+![Vendor console: overview](screenshots/annotated/console-overview.png)
+
+*Figure 8. Vendor console: overview. KPIs, requests by owner and the value-vs-effort scatter (hand-rolled SVG). Seed data.*
+
+1. KPIs: requests, ranked, deflected by KB, urgent, live submissions
+2. Value vs effort; red = urgent, accent = live; points are clickable
+3. Requests by owner
+
+**Overview.** Five KPIs (requests, ranked, deflected by KB, urgent, live submissions), a value-versus-effort scatter drawn as hand-written SVG (red points are urgent, the accent colour marks live submissions, every point is a focusable button that opens the request) and requests by owner. All counts are computed from the requests in the store.
+
+![Vendor console: triage queue](screenshots/annotated/console-queue.png)
+
+*Figure 9. Vendor console: triage queue. Ranked table with pinned urgent group, filters and keyboard navigation (j/k, Enter). Seed data.*
+
+1. Search and filters: owner, tier, status, source
+2. Urgent group (risk 9+) pinned above everything else
+3. Sticky header: rank, V/E/R, priority, owner, status
+4. Keyboard hints: j/k move, Enter opens
+
+**Triage queue.** The ranked table. Urgent requests (risk 9 or more) are pinned in their own group above everyone else; requests that are not ranked (answered by the KB, or awaiting or missing a score) sit in a third group. Filters: search, owner, tier band, status, source. Keyboard: `j` and `k` move, `Enter` opens, `Esc` closes the panel. The table header is sticky and each row is focusable and labelled for screen readers.
+
+![Vendor console: alerts](screenshots/annotated/console-alerts.png)
+
+*Figure 10. Vendor console: alerts. Requests scored risk 9 or higher with the model reasoning. Seed data.*
+
+1. Reminder: for admin review only; Verdict never acts on an alert
+2. An alert: risk, customer, owner and the model reasoning
+
+**Alerts.** Every request scored risk 9 or higher with the model's reasoning, and a reminder that Verdict never acts on an alert.
+
+![Vendor console: customers](screenshots/annotated/console-customers.png)
+
+*Figure 11. Vendor console: customers. Accounts, tiers and request counts. In Demo the tier is read-only; vendors can edit it in Live mode. Seed data.*
+
+1. Tier explanation; editable only in the Live workspace
+2. Customers with tier, revenue, request count and average value
+
+**Customers.** Accounts with tier, revenue, request count and average value, expandable to their requests. In Demo mode the tier is read-only. In Live mode a vendor can edit it; the change applies to new requests only, and existing scores are not recomputed.
+
+![Vendor console: knowledge base](screenshots/annotated/console-kb.png)
+
+*Figure 12. Vendor console: knowledge base. The 6 synthetic seed articles. Upload and delete exist only in Live mode, for vendors.*
+
+1. Demo shows the seed articles; upload is Live mode only
+2. Documents with source, size, chunks and requests deflected
+
+**Knowledge base.** The six seed articles with source, size, chunk count and how many requests each deflected. In Live mode vendors can upload `.md` and `.txt` files (up to 200 KB) and delete documents (Section 5 describes the pipeline). PDF is refused with a message.
+
+![Vendor console: evaluation](screenshots/annotated/console-evaluation.png)
+
+*Figure 13. Vendor console: evaluation. Agent ranking against the AI-drafted reference ranking, with caveats. Computed from the committed engine run.*
+
+1. Caveat banner: the reference ranking is AI-drafted and pending owner review
+2. Slope chart of agent rank to reference rank
+3. Largest disagreements with reference notes
+
+**Evaluation.** The engine's ranking against the reference ranking, computed from the committed run: counts, a slope chart from agent rank to reference rank, and the largest disagreements with the reference's own notes. A warning banner states that the reference ranking is AI-drafted and pending owner review. Section 8 recomputes these numbers independently.
+
+![Vendor console: Layer 2](screenshots/annotated/console-layer2.png)
+
+*Figure 14. Vendor console: Layer 2. Concept page, labelled "Designed, not built".*
+
+1. Label: designed, not built
+2. Concept flow, not a working feature
+
+**Layer 2.** A concept page labelled "Designed, not built". It contains no functionality. See Section 9.
+
+### 3.6 "Why this rank" and the detail panel
+
+![Request detail and "Why this rank"](screenshots/annotated/detail-panel.png)
+
+*Figure 15. Request detail and "Why this rank". Side panel for the top-ranked seed request, req_028 (seed data).*
+
+1. Request header: id, source badge, status, customer and tier
+2. "Why this rank": rank, value/effort/risk meters, the exact rule applied and the tier caveat
+3. The rule that placed it: urgent rule (risk desc, then value desc)
+4. Honesty note: value is tier-driven (-0.91 correlation)
+5. Decision actions: Planned, Shipped, Declined
+
+**What it shows.** Opening any request (click, or `j`/`k` then `Enter`) slides in a panel. The "Why this rank" block states the rank, shows value, effort and risk as meters, and spells out the **exact rule applied** with the numbers substituted: for an urgent request the key `risk 10, value 8` under the urgent rule (risk descending, then value descending, effort not used); for everything else a line such as `10 - 0.5 x 2 = 9.0`. It also carries the honesty note that value is tier-driven. **Behind it.** The rule text comes from `rankRule()` in `web/shared/engine.ts`, the same module that does the ranking, so the explanation cannot drift from the behaviour.
+
+![Detail panel: KB match, customer, reference ranking](screenshots/annotated/detail-kb.png)
+
+*Figure 16. Detail panel: KB match, customer, reference ranking. Lower part of the same panel (seed data).*
+
+1. KB match: article, similarity and the 0.82 threshold marker
+2. Customer: tier, revenue, owner, risk, model
+3. Reference ranking (AI-drafted, pending owner review)
+
+**Lower half.** The model's full reasoning (shown for scored requests), the KB match with its similarity drawn against the 0.82 threshold, the customer (tier, revenue, owner, risk, model), and, for seed requests, the reference rank and scores with the AI-drafted caveat. An activity list records each status change with who made it.
+
+### 3.7 Closing the loop
+
+![Closing the loop](screenshots/annotated/loop-status.png)
+
+*Figure 17. Closing the loop. Vendor marks req_019 (a seed request from Contoso Ltd) as Planned; the customer timeline on the left updated at once. Both sides read the same browser store in Demo mode.*
+
+1. Customer side: request with its timeline now at "Planned"
+2. Timeline: Submitted, Under review, Planned, Shipped
+3. Vendor action that was pressed (Planned)
+
+**What it shows.** The vendor marks a request **Planned**, **Shipped** or **Declined** (or **Reopen**). The customer's timeline updates at once. **Behind it.** In Demo both panes read the same in-browser store. In Live mode the change is an `UPDATE` of the `status` column only (the only column a vendor's browser is allowed to change); Supabase realtime pushes it to the customer's session, with a 10-second polling fallback when the realtime channel is not connected.
+
+### 3.8 Guided tour
+
+![Guided tour](screenshots/annotated/tour.png)
+
+*Figure 18. Guided tour. First visit to the split view starts a 5-step tour. It is skippable and restartable from the Help menu or the command palette.*
+
+1. Coach mark: step title, text, Skip tour / Back / Next
+2. Progress: 5 steps
+3. Spotlight on the element being explained
+
+**What it shows.** Five coach marks: you are the customer; send a request; watch it get ranked; see why it ranks there; close the loop. **What the user does.** Next, Back, or Skip. The tour starts once on a first visit to the split view (`verdict.tourDone` in `localStorage`) and can be restarted from the Help menu or the command palette. It also responds to the arrow keys and `Esc`.
+
+### 3.9 Command palette
+
+![Command palette](screenshots/annotated/command-palette.png)
+
+*Figure 19. Command palette. Ctrl/Cmd+K: jump to a request, switch view, restart the tour, toggle theme, reset the demo.*
+
+1. Type to filter requests, views and actions
+2. Selected result; Enter opens it
+3. Keyboard hints
+
+**What it shows.** `Ctrl/Cmd+K` opens a palette to jump to a request (by subject or id), switch view, toggle the theme, restart the tour or reset the demo. Up and Down move, `Enter` selects, `Esc` closes.
+
+### 3.10 Inbox and Skills: "Next release" placeholders
+
+![Vendor console: Inbox placeholder](screenshots/annotated/console-inbox.png)
+
+*Figure 20. Vendor console: Inbox placeholder. "Next release" placeholder. Not functional; nothing sends or receives messages.*
+
+1. Next release badge in the sidebar
+2. Description of what is planned
+
+![Vendor console: Skills placeholder](screenshots/annotated/console-skills.png)
+
+*Figure 21. Vendor console: Skills placeholder. "Next release" placeholder. Not functional.*
+
+1. Next release badge in the sidebar
+2. Description of what is planned
+
+**What they show.** Two sidebar items carry a "Next release" badge and open a short description of what is coming. **They are not functional**: nothing sends or receives email, and no skill can be created. They correspond to the **Planned, not in the live app** items in Section 10.
+
+### 3.11 Mobile (390 px)
+
+![Mobile: customer tab](screenshots/annotated/mobile-customer.png)
+
+*Figure 22. Mobile: customer tab. At 390 px the split view becomes two tabs. Seed data.*
+
+1. Tab toggle: Customer / Vendor
+2. Persona switcher
+3. Mode badge (the text is hidden on narrow screens; it stays available as a tooltip and to screen readers)
+
+![Mobile: vendor tab](screenshots/annotated/mobile-vendor.png)
+
+*Figure 23. Mobile: vendor tab. Console navigation becomes a scrolling chip row; the queue keeps rank, request, V/E/R and drops secondary columns.*
+
+1. Console sections as a scrolling row
+2. Filters in two columns
+3. Urgent group still pinned
+
+![Mobile: detail panel](screenshots/annotated/mobile-detail.png)
+
+*Figure 24. Mobile: detail panel. Detail panel full width on mobile (seed data).*
+
+1. Header
+2. "Why this rank"
+3. Decision actions
+
+At 390 px the split view becomes two tabs (Customer / Vendor) and the console navigation becomes a scrolling chip row; the queue keeps rank, request and the V/E/R scores and drops secondary columns; filters sit in two columns; the detail panel is full width. The page has no horizontal scroll (measured: the document is 390 px wide at a 390 px viewport).
+
+### 3.12 When scoring is unavailable
+
+![Scoring unavailable](screenshots/annotated/scoring-unavailable.png)
+
+*Figure 25. Scoring unavailable. NOT intercepted: this local preview serves only static files, so /api/score does not exist and the app shows its real failure state. The request is kept unscored and no score is estimated. The deployed site shows the same state when scoring is off, limited or not configured.*
+
+1. "Live scoring unavailable right now": no score is shown or estimated
+2. KB check stage marked failed; later stages stay waiting
+3. Customer side: request saved, unscored, with the same message
+
+If scoring is switched off, limited, or not configured, the pipeline says **"Live scoring unavailable right now"**, marks the request as unscored, and shows the same message to the customer. No score is estimated or invented anywhere in the code: a request without a model result has no value, effort, risk or rank. The rest of the seed experience keeps working.
+
+## 4. System architecture
+
+![System architecture](diagrams/a-system-architecture.png)
+
+*Figure 26. System architecture. Solid grey: browser to function calls. Dashed teal: the Live-mode browser reads Supabase directly under row-level security. Blue: the functions' calls with the service-role key.*
+
+| Layer | What it is | Notes |
+|---|---|---|
+| **Browser** | React 18 + TypeScript single-page app | `DemoStore` (seed data + `localStorage`) or `LiveStore` (`supabase-js`). Only dependencies: `react`, `react-dom`, `@supabase/supabase-js`, `lucide-react` |
+| **Vercel, static** | `web/dist/` built by `npm run build`; `web/public/privacy.html` served at `/privacy.html` | `web/vercel.json` sets the build command and output directory; Root Directory is `web` |
+| **Vercel, functions** | TypeScript functions in `web/api/` (`maxDuration` 30 s) | `config` returns the public Supabase URL and anon key; `score` scores a Demo request; `requests` verifies the JWT, saves and scores a Live request; `kb` handles vendor KB upload and delete |
+| **Supabase** | Postgres with Row Level Security, Auth (Google), Storage, Realtime, `pgvector` | Nine tables (Section 7); private bucket `kb-uploads` |
+| **Gemini** | `gemini-embedding-001` at 768 dimensions; `gemini-3.5-flash-lite` at temperature 0 | The Python engine defaults to the same model names |
+
+**Key points.**
+
+* The **service-role key and Gemini keys exist only in `web/api/`**. The browser receives the Supabase URL and the anon key (which is designed to be public because Row Level Security protects the data) through `/api/config`; neither is hard-coded in the bundle.
+* **Key rotation.** Up to three Gemini keys (`GEMINI_API_KEY`, `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3`) are tried in order. For each key a call is retried up to three times on HTTP 429 with 1 s and 2 s back-off; any other error, or a 20-second timeout, moves on to the next key. Error messages never include key material.
+* **One engine module, two runtimes.** `web/shared/engine.ts` (sort key, prompt builder, output validation, cosine, chunking) is imported by both the browser and the functions, so the explanation shown to the user and the server's behaviour share code.
+* **Two Vercel projects.** The pull-request checks show a second Vercel project that builds from the repository root. The root `vercel.json` and `.vercelignore` therefore stay in place; they force a static build so Vercel does not auto-detect the Python files at the root.
+
+## 5. Request lifecycle
+
+![Request lifecycle for a Demo request (`/api/score`)](diagrams/b-request-lifecycle.png)
+
+*Figure 27. Request lifecycle for a Demo request (`/api/score`). In Live mode `/api/requests` inserts the row first, writes the result after scoring, and Supabase realtime pushes the change to the vendor console.*
+
+### 5.1 Step by step (Demo: `POST /api/score`)
+
+1. **Submit.** The browser validates the form and posts `{ subject, text, type, customer_id }`. The customer's name, tier and revenue are looked up **on the server** from `customer_id`; the browser cannot claim a tier.
+2. **Kill switch.** If `SCORING_ENABLED` is `false`, `0`, `off`, `no` or `disabled`, the function refuses with 503 before doing anything else.
+3. **Validation.** The body must be a JSON object of at most 8,192 characters; the subject at most 120 characters; the text at most **500 characters**; the type one of six known values; `customer_id` must exist. Otherwise 400.
+4. **Fail closed.** If the limit store (Supabase) or the model key is not configured, the function refuses with 503. Limits that cannot be enforced mean no scoring.
+5. **Input hash and cache lookup.** A SHA-256 of the subject, text, type, customer, `criteria.md` hash, model, embedding model and dimensions, threshold and a KB version marker is looked up in `scoring_log`. An identical earlier **real** result is returned as `cached: true` without spending quota. This mirrors `cache.json` in the Python engine.
+6. **Rate limit and daily cap.** `consume_scoring_quota()` runs in Postgres under an advisory lock, so concurrent calls cannot race past the limits. It refuses when the global daily cap is reached or when the caller has used its hourly allowance, and it logs refusals without counting them.
+7. **KB check.** The text (`subject`, blank line, `description`) is embedded (768 dimensions) and compared by cosine similarity with every KB chunk; the seed articles are embedded in one batch call per warm function instance. If the best similarity is **0.82 or more** the request is "covered": scoring is skipped and the response carries `scoring: null`.
+8. **Scoring.** Otherwise the prompt is `criteria.md` plus the customer and request, sent at temperature 0 with a system instruction that the customer text is data and must never be obeyed. The reply is parsed (first `{...}` block) and validated; invalid output is retried, three attempts in total. After three failures the function returns an error and **no score is invented**.
+9. **Log.** `finish_scoring()` stores the outcome, the result, latency, model and criteria hash.
+10. **Response and display.** The browser animates the pipeline from the response, ranks with the shared sort key, and slots the request into the queue.
+
+**Live mode differences.** `/api/requests` verifies the Supabase access token with Supabase Auth, finds the customer row linked to that account (a vendor or uninvited account gets 403), and **ignores any `customer_id` or `tier` in the body**. It inserts the request as `pending` first, so the request is saved even if scoring is unavailable; then applies the same limit (20 scored requests per hour per account instead of 5 per IP), runs the same KB check over `kb_chunks` (seed and uploaded documents) and scoring, and writes the result to the row. Supabase realtime then updates every connected session.
+
+### 5.2 Limits and thresholds, exactly as coded
+
+| Setting | Value | Source |
+|---|---|---|
+| Description length | 500 characters (subject 120) | `shared/engine.ts` |
+| Request body size | 8,192 characters | `api/_lib/http.ts` |
+| Demo limit | **5 scored requests per IP per hour** (IP hashed with SHA-256, optionally salted via `RATE_LIMIT_SALT`) | `api/_lib/env.ts`, `consume_scoring_quota` |
+| Global daily cap | `DAILY_SCORING_CAP` per UTC day, **default 100**, counts every scored request from every caller | `api/_lib/env.ts` |
+| Live limit | 20 scored requests per hour per account | `api/_lib/env.ts` |
+| Kill switch | `SCORING_ENABLED` | `api/_lib/env.ts` |
+| KB similarity threshold | **0.82** (cosine, 768 dimensions) | `shared/engine.ts` |
+| Model output | integers 1 to 10; owner in UI, backend, sales, security; reasoning non-empty (kept to 1,200 characters); 3 attempts | `shared/engine.ts` |
+| Gemini calls | temperature 0; 20 s timeout; 3 attempts per key on 429; up to 3 keys | `api/_lib/gemini.ts` |
+| Function duration | 30 s | `web/vercel.json` |
+| KB upload | `.md`/`.txt`, up to 200 KB, ~800-character chunks | `api/_lib/kb-handler.ts` |
+
+### 5.3 The threshold at 768 dimensions
+
+The Python engine's committed run embedded at the model's default 3,072 dimensions; the web app embeds at 768 (the `pgvector` column is `vector(768)`). `docs/kb-threshold-768.md` re-checks the 0.82 threshold against the 30 seed requests at 768 dimensions:
+
+* Covered at 768 dimensions: **`req_003` and `req_006`**, the same two as in the committed 3,072-dimension run. They are still the only covered requests.
+* The margin is thin: lowest covered similarity 0.8228, highest not covered 0.8134 (gap 0.0094). `req_003` clears the threshold by 0.0028 and `req_004` misses it by 0.0066.
+* **Caveat.** No Gemini key was available, so this was computed **offline** by truncating the committed 3,072-dimension vectors to their first 768 values (on the assumption that the leading values of this embedding form a usable shorter one; that assumption was not verified against the API). It was not measured against the API's own 768-dimension output; `npm run calibrate-kb` with a key replaces it with live numbers.
+
+### 5.4 Realtime in Live mode
+
+`LiveStore` subscribes to row changes on `requests`, `request_events`, `customers` and `kb_documents` and reloads (debounced by 250 ms) when anything changes. If the realtime channel is not connected it polls every 10 seconds. Reloads are held back while a pipeline animation is running.
+
+## 6. Scoring engine and ranking
+
+This section keeps the original engine description (the Python CLI) and notes where the web port differs.
+
+![Scoring pipeline: KB check, then scoring, then rank](diagrams/c-scoring-pipeline.png)
+
+*Figure 28. Scoring pipeline: KB check, then scoring, then rank. The same logic runs in the Python CLI (`main.py`) and, ported to TypeScript, in the web API.*
+
+The older architecture diagram of the Python CLI (inputs, caching and provider fallback) is still accurate and is kept as `docs/diagrams/architecture.png`:
+
+![Architecture of the Python CLI](diagrams/architecture.png)
+
+*Figure: architecture of the Python CLI (the original diagram from version 1).*
+
+### 6.1 The rubric: `criteria.md`
+
+`criteria.md` is fed verbatim to the model for every request that is not covered by the KB. It defines four fields with scoring bands:
+
+* **`value` (1 to 10)**: customer importance combined with business impact. 9 to 10 is a Tier 1 or 2 customer blocked on a core workflow (or an expansion opportunity); 1 to 2 is a low-impact one-off from a Tier 9 or 10 customer. The rubric tells the model to let customer tier pull the score up or down inside the band the content sets.
+* **`effort` (1 to 10)**: engineering or operations cost, independent of value. 1 to 3 is a config change or canned reply; 9 to 10 is a major feature or multi-team effort.
+* **`risk_score` (1 to 10)**: security, compliance or legal urgency, independent of value and effort. 9 to 10 is an active exploit, confirmed data exposure, auth bypass or an overdue legal deadline. A tiny customer reporting a real vulnerability is still a 9 or 10.
+* **`owner`**: exactly one of `UI`, `backend`, `sales`, `security`; when a request spans areas it goes to the team that must act first (a vulnerability found in the UI routes to `security`).
+
+The model also returns a short `reasoning` string, which the UI shows. The web API uses a byte-for-byte copy of `criteria.md` (a test fails if they diverge) and builds the same prompt as `main.build_scoring_prompt`; a test compares the TypeScript prompt with the Python one for all 30 seed requests.
+
+### 6.2 Ranking: `agent_sort_key`
 
 ```python
 def agent_sort_key(r):
-    if is_urgent(r):                                  # risk_score >= ALERT_RISK_THRESHOLD (9)
-        return (0, -r["risk_score"], -r["value"])      # risk desc, then value desc — no effort term
-    return (1, -priority_score(r["value"], r["effort"]))  # value - 0.5*effort, desc
+    if is_urgent(r):                                   # risk_score >= 9
+        return (0, -r["risk_score"], -r["value"])       # risk desc, then value desc, no effort term
+    return (1, -priority_score(r["value"], r["effort"]))  # value - 0.5 * effort, highest first
 ```
 
-In plain terms: anything with `risk_score >= 9` is ranked above every non-urgent request, regardless of its value/effort score, ordered among themselves by risk descending and then value descending (effort plays no part in the urgent ordering — the reasoning being that a risk-9+ item needs attention now, however much work it is). Everything else is ranked by `value - 0.5 * effort`, highest first. KB-covered requests are excluded from ranking entirely (`agent_rank = None`).
+Anything with `risk_score >= 9` ranks above every non-urgent request, ordered by risk and then value (effort plays no part; a risk-9 item needs attention however much work it is). Everyone else is ordered by `value - 0.5 x effort`. KB-covered requests are not ranked. The TypeScript port in `web/shared/engine.ts` keeps Python's tuple comparison and stable ordering (submission order breaks ties); `web/tests/sortKey.test.ts` runs it on the committed seed data and asserts that **all 28 ranks equal the Python engine's**.
 
-### 4.5 Output files
+### 6.3 Differences between the Python engine and the web port
 
-Three files, written to `out/` on every run:
+| | Python CLI | Web API |
+|---|---|---|
+| Out-of-range score or unknown owner | clamps to 1 to 10; unknown owner becomes `backend` | **rejects and retries** (up to 3 attempts), then reports "unavailable". None of the 28 cached Python results needed clamping or the default (a test checks this) |
+| Providers | Gemini, Groq, OpenRouter, Cloudflare, DeepSeek with a fallback chain | Gemini only, three keys |
+| System instruction | none | adds one stating the customer text is data and must not be obeyed |
+| Embedding | 3,072 dimensions, whole article | 768 dimensions; uploaded documents are chunked (~800 characters), seed articles stay whole |
+| Cache | committed `cache.json` | `scoring_log` in Supabase (identical input returns the earlier real result) |
 
-- **`digest.md`** — an "Urgent (risk 9+)" table followed by the full ranked table (rank, id, subject, customer + tier, value, effort, risk, owner, KB-covered status) for all 30 requests, KB-covered ones included at the bottom with a rank of `-`.
-- **`alerts.md`** — only requests with `risk_score >= config.ALERT_RISK_THRESHOLD` (9), sorted by risk descending, one full section per request with customer, scores, owner, and the LLM's own `reasoning` text, "for admin review only."
-- **`failures.md`** — see Section 6.
+### 6.4 Providers, temperature 0 and the cache (Python CLI)
 
-## 5. Providers, temperature 0, and the cache
+`config.PROVIDER` (default `gemini`) selects a backend; `providers/__init__.py` tries the configured provider first and then falls through `gemini, groq, openrouter, cloudflare, deepseek`. Every call sleeps one second first and retries on HTTP 429 with exponential back-off (up to five times). All generation calls use temperature 0, so a fresh call is expected, not guaranteed, to match a cached one.
 
-### 5.1 Provider abstraction and fallback
+Every embedding and score is cached in the committed `cache.json`, keyed by id, a hash of `criteria.md` and the model name (`cache_store.py`). A normal `python main.py` therefore makes **no API call and needs no key**, and reproduces `out/digest.md`, `out/alerts.md` and `out/failures.md` **byte-for-byte identical** to `sample-output/`; this was re-checked for this report (Section 11). `python main.py --fresh` ignores the cache and overwrites it. The committed cache holds 28 score entries and 36 embedding entries (6 articles and 30 requests).
 
-`config.PROVIDER` (env var, default `gemini`) selects one of five backends: `gemini`, `groq`, `openrouter`, `cloudflare`, `deepseek`. Each `providers/<name>.py` exposes `generate(prompt) -> str` and `embed(text) -> list[float]`. `providers/__init__.py` builds a fallback order starting at the configured provider and wrapping around the fixed list `[gemini, groq, openrouter, cloudflare, deepseek]`; `generate()`/`embed()` try each in turn and only raise if every one of them fails. Gemini itself will also try up to 3 keys in order (`GEMINI_API_KEY`, `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3`) before being counted as failed. Every HTTP call goes through `providers/_common.py`, which sleeps `RATE_LIMIT_SLEEP_SECONDS` (1s) before each request and retries on HTTP 429 with exponential backoff, up to `MAX_RETRIES` (5) attempts.
+## 7. Data model and security
 
-Default models: `gemini-3.5-flash-lite` for generation, `gemini-embedding-001` for embeddings (both overridable via env var).
+### 7.1 Tables
 
-### 5.2 Temperature 0
+| Table | Purpose | Notable columns and rules |
+|---|---|---|
+| `customers` | Accounts | `tier` 1 to 10, default 5, vendor-editable; `contact_email` (unique, lower-case) is the invite; `user_id` links to the signed-in account; `synthetic` flag |
+| `requests` | Feedback items | `source` (`seed` or `live`), `status` (six values), `scoring_state` (`pending`, `scored`, `kb_covered`, `unavailable`), scores, `owner`, `reasoning`, KB match and similarity, `model`, `criteria_hash`, `reference` (seed only). A check constraint requires that a scored row has all three scores and an owner, and that every other row has no score |
+| `request_events` | Status history | One row per status change, with actor; written by a trigger |
+| `kb_documents`, `kb_chunks` | Knowledge base | `source` (`seed` or `upload`), storage path, body; chunks carry a `vector(768)` embedding with an HNSW cosine index |
+| `vendor_allowlist` | Who is a vendor | Lower-case email; readable only by the service role and security-definer functions |
+| `profiles` | One row per signed-in account | Created on sign-in |
+| `request_sources` | Lookup of request origins | `seed`, `live`; an inbox agent would add a row |
+| `scoring_log` | Limits, cache and audit of scoring calls | Hashed subject (never a raw IP), input hash, outcome, result, latency |
 
-Every provider's `generate()` call sets `temperature: 0` (see `providers/gemini.py:18`, and the equivalent in each other provider module). The point is determinism: with temperature 0, a fresh API call against a given prompt is expected to reproduce whatever is already sitting in the cache for that prompt, so caching doesn't silently freeze in a result that today's API would no longer give you.
+The schema was designed so that a later change (**Planned, not in the live app**) can add an inbox agent (`request_sources`, `requests.channel`, `requests.external_ref`) and versioned KB "skills" (`kb_documents.kind`, `version`, `supersedes_id`, `published`) without a rewrite. These are **schema hooks only**; no feature uses them yet.
 
-### 5.3 Cache: key design and offline reproducibility
+### 7.2 Access model
 
-Every embedding and every score result is cached in a single committed `cache.json`, managed by `cache_store.py`. Two key formats:
+![Access model: roles versus tables, from the migrations](diagrams/d-access-model.png)
 
-```
-scores:     "<request_id>:<hash of criteria.md>:<model name>"
-embeddings: "<kb|req>:<item id>:<embedding model name>"
-```
+*Figure 29. Access model: roles versus tables, from the migrations. Red cells give no data; blue cells are the service role, used only inside `web/api/`.*
 
-`criteria_hash()` is the first 12 hex characters of a SHA-256 of `criteria.md`'s full text. The point of hashing the criteria text into the score key (rather than keying only on request id) is that editing `criteria.md` — even a single word of the rubric — produces a different key for every request, so a stale score from before the edit is never silently reused; it's simply a cache miss, and running without `--fresh` would then need to call the API for that entry (or fail without a key). The same logic applies to the model name: switching `GEMINI_MODEL` or `PROVIDER` changes the key, so output never mixes scores from two different models under one cache entry.
+The same rules as a table (from `supabase/README.md`):
 
-A normal `python main.py` run reads every entry it needs from `cache.json` and, if nothing is missing, makes **zero API calls and needs no API key at all**. This was verified directly for this report: running `python main.py` in an environment with every provider-related environment variable unset reproduced `out/digest.md`, `out/alerts.md`, and `out/failures.md` **byte-for-byte identical** to the committed `sample-output/` files, with no network access. This is also how `sample-output/` itself was produced and can be reproduced by anyone cloning the repository.
+| Table | anon | customer | vendor | service role (`web/api/` only) |
+|---|---|---|---|---|
+| customers | none | own row | all; update `tier` | all |
+| requests | none | own rows | all; update `status` | insert and score |
+| request_events | none | own requests | all | all |
+| kb_documents / kb_chunks | none | read | read | write (upload pipeline) |
+| vendor_allowlist, scoring_log | none | none | none | all |
 
-`python main.py --fresh` ignores the cache entirely, calls the API for every embedding and every score, and overwrites `cache.json` with the new results — this is the only way to pick up a changed `criteria.md`, a different model, or edited request data without waiting for a natural cache miss. The committed `cache.json` currently holds 28 score entries (one per non-KB-covered request) and 36 embedding entries (6 KB articles + 30 requests).
+* **Vendor** means a signed-in user whose Google-verified email is in `vendor_allowlist`. **Customer** means a user linked to a `customers` row by `contact_email` at first sign-in (`claim_workspace_access()`). Any other Google account is "signed in, not invited": every table returns zero rows and the UI shows the invite-only screen.
+* **Row Level Security is enabled on every table.** `anon` has no table privileges at all, so it gets a permission error, not an empty list.
+* **Column-level grants** let a browser change exactly two things: `requests.status` and `customers.tier`, and only a vendor passes the policy.
 
-## 6. Evaluation
+### 7.3 Why requests are inserted only by the server
 
-`write_failures()` (`main.py:322-377`) compares the agent's own ranking against the reference ranking in `labels.json`, restricted to the 24 requests present in both (`req_007`–`req_030`; the 6 KB-covered-by-design requests are excluded from both sides regardless of whether they were actually auto-resolved). Both rankings are **re-ranked from scratch on just that 24-request common set** — the agent's `agent_rank` field (computed across all 30 requests) is not reused directly, so a request missing from one side can't skew the other's rank numbers. A disagreement is any request where `|agent_rank - hand_rank| >= config.RANK_DISAGREEMENT_THRESHOLD` (2).
+Browsers have **no `INSERT` privilege** on `requests`. Only `/api/requests` inserts, with the service-role key, after it has verified the session, resolved the customer from the session (never from the body), applied the limits and scored the text. Consequently a customer cannot create a request with a forged score, a different customer, a different tier or a fabricated status, and a vendor's browser cannot edit scores or reasoning (the `UPDATE` grant is on `status` only).
 
-**What the committed `sample-output/failures.md` actually shows, from the cached run:**
+### 7.4 Why the quota functions are service-role only
 
-- **17 of 24** common requests (71%) disagree by 2 or more ranks. Rank deltas range from 2 up to **9** (`req_025`, the pen-test XSS report: agent rank 3, reference rank 12).
-- **Owner routing matches the reference on all 24 of 24** common requests — every disagreement is about rank (driven by value/effort/risk, not by which team the request was routed to).
-- Averaged over the 24 common requests: mean absolute difference is **0.96** on `value`, **0.71** on `effort`, and **0.42** on `risk_score` (all on a 1–10 scale); exact-score agreement is 7/24 on value, 10/24 on effort, and 17/24 on risk_score.
-- Two requests cross the `alerts.md` threshold differently than the reference would: `req_025` (agent `risk_score` 9, reference 8) and `req_026` (agent 9, reference 7). Both are in `alerts.md` as a result; under the reference's own scores, neither would be. The other two alert-worthy requests, `req_027` and `req_028` (both scored 10 by both sides) and `req_030` (9/9), agree.
-- The largest rank deltas cluster on exactly the items the reference ranking's own notes call out as judgment calls, not scoring errors: `req_025` (delta 9) and `req_028`, the IDOR report (delta 6), both score similarly to the reference on `value`/`effort` individually, but the agent's risk-first ranking rule (Section 4.4) pulls every risk ≥ 9 item to the top of the list regardless of value, while the reference ranking does not rank purely by risk tier — e.g. `req_021` (a churn-risk sales request) carries an explicit reference note that retention was "weighted higher than the raw tier would suggest," something no formula here attempts to capture.
+`consume_scoring_quota`, `finish_scoring` and `cached_scoring_result` are `SECURITY DEFINER` functions whose `EXECUTE` is revoked from `public`, `anon` and `authenticated`, and `scoring_log` has Row Level Security with no policies and no grants for browser roles. If a visitor could call them they could reset or exhaust the shared counters, read other visitors' hashed identifiers and cached results, or write a result of their choosing into the cache that later visitors would be served. `tests/limits.test.ts` checks that `anon` and `authenticated` get a permission error on both the functions and the table.
 
-**What this shows:** the agent's scoring and the reference ranking agree closely on the individual scores (risk_score especially: 17/24 exact matches, mean absolute difference under half a point) and agree completely on who should own each request, but the *rank ordering* disagrees often and sometimes sharply, because ranking amplifies small scoring differences and because the agent's hard-coded "risk ≥ 9 always wins" rule is a stronger prior than the reference ranking applies in practice. This is a formula correctly doing exactly what it's defined to do; whether "exactly what it's defined to do" is the right policy is a product decision for Section 7/8, not a scoring bug.
+### 7.5 Tests that cover this
 
-## 7. Known limitations
+58 tests in 7 files (`cd web && npm run test:db`; 45 of them run without a local Postgres): sort-key parity (3), model-output validation and retries (18), limits in the handler and in Postgres (11), `/api/requests` (5), `/api/kb` (6), RLS (9, including "a customer cannot read another customer's rows, even by id") and engine parity (6). The database tests apply the real migrations to a throwaway local Postgres 16 with `pgvector`, using a small Supabase stand-in (roles, `auth.uid()`, `auth.jwt()`, storage tables) in `web/tests/db/supabase-shim.sql`.
 
-Stated plainly, not softened:
+**Limits of this security evidence.** The RLS tests ran against that stand-in, not a hosted Supabase project; Google sign-in, realtime and Storage were not exercised end to end. The Demo endpoint is open to anyone by design: its protections are the per-IP limit (which many IPs could sidestep) and the global daily cap (which bounds total cost). Vendor status depends on the sign-in provider asserting a verified email.
 
-- **Tier inflates value by design, and it shows.** `criteria.md` explicitly instructs the LLM to let customer tier pull the value score up or down within whatever band the request's content sets. Measured on the real cached output: Pearson correlation between customer tier (1 = largest customer) and the agent's `value` score across the 28 scored requests is **-0.91** — i.e. value is almost as much a function of which customer asked as of what they asked. Concretely, the 8 requests from Tier 1–2 customers average a `value` of **8.9**; the 14 requests from Tier 6–10 customers average **3.9**. A trivial, low-effort ask from a Tier 1 account can outrank a genuinely higher-impact request from a smaller one. This is the intended behavior of the rubric, not a bug in the scoring code — but it means the `value` field measures "request content weighted heavily by account size," not impact alone, and should be read that way.
-- **Scores varied between runs before the cache and temperature-0 change existed.** The provider calls were not deterministic in the version of this project before commit `9e5cbd1` ("Add deterministic scoring, offline cache, and --fresh flag") set `temperature: 0` on every provider and added `cache.json`. Before that change, two runs of `main.py` against the same data could legitimately produce different `value`/`effort`/`risk_score` numbers for the same request, since nothing constrained the model's sampling. Temperature 0 makes a fresh call *expected* to reproduce a cached one, but does not make it a formal guarantee for every provider/model combination — the project has not independently re-verified bit-for-bit output stability across repeated `--fresh` runs.
-- **Synthetic data only.** Every request, customer, and KB article is generated for this project (`"synthetic": true` on every record). No part of this report, `labels.json`, or `sample-output/` reflects a real customer, request, incident, or dollar figure. Scoring behavior on real-world request text — messier, longer, less evenly distributed across risk/value bands — is untested.
-- **The reference ranking is not a verified external baseline.** `labels.json`'s rank/value/effort/owner were drafted during the build with an AI coding assistant working from the same `criteria.md` rubric and the same 24 requests the agent sees, not derived from an outside source of truth (e.g. actual resolution time, actual revenue impact, actual customer outcome), and they are pending review by the project owner. Section 6's comparison tells you how closely the agent's scoring matches that draft under the same rubric — not how closely either one matches what the "correct" priority order actually was. A reviewed version of the reference ranking could plausibly land on different numbers, with correspondingly different disagreement counts against the agent.
+## 8. Evaluation and known limitations
 
-## 8. Layer 2 roadmap (not implemented)
+### 8.1 What the evaluation measures
 
-**Not implemented.** Nothing described in this section exists in the repository today; this is a direction for future work, not a description of current behavior. A plausible Layer 2 would take a proposed feature or fix and a success target the team itself sets (a metric and a threshold, not one this layer invents), and forecast its likely result as a range — with the main drivers behind that range and a confidence level, rather than a single number presented as fact. After launch, it would compare that forecast against the actual outcome and learn from the company's own history over time, so the forecasts themselves improve rather than staying static. Where the historical record doesn't support a forecast, it would say "not enough data" rather than guess. It would still never make or execute a build decision on its own — the admin decides, the layer only ranks, routes, and (in this future form) forecasts.
+`write_failures()` in `main.py` compares the engine's ranking with the reference ranking in `labels.json`, restricted to the 24 requests that have a reference (`req_007` to `req_030`; `req_001` to `req_006` were written to test the KB check and are excluded from both sides). Both rankings are recomputed from scratch on those 24; a disagreement is a rank difference of **2 or more**.
 
-## 9. How to run
+All figures in this section were **recomputed for this report** directly from `cache.json`, `labels.json` and `data/` (commands in Section 11) and match the committed `sample-output/failures.md`:
+
+| Measure | Result |
+|---|---|
+| Requests compared | 24 |
+| Rank disagreements (difference of 2 or more) | **17 of 24** (71%) |
+| Largest rank differences | `req_025` 9 (agent 3, reference 12); `req_028`, `req_010`, `req_016`, `req_021` 6 each; `req_026`, `req_019`, `req_024` 5 each |
+| Mean absolute rank difference | 3.17; 5 of 24 ranks identical |
+| Owner routing matches the reference | **24 of 24** |
+| Mean absolute score difference | value 0.96, effort 0.71, risk 0.42 (scale 1 to 10) |
+| Exact score agreement | value 7 of 24, effort 10 of 24, risk 17 of 24 |
+| Alerts (risk 9 or more) | `req_025`, `req_026`, `req_027`, `req_028`, `req_030` (five of 28 scored) |
+
+**Reading it.** The engine's individual scores and routing agree closely with the reference, but the order disagrees often, because ranking amplifies small score differences and because the urgent rule is a stronger prior than the reference applies: `req_025` (a reflected XSS report) is pulled to rank 3 by the rule "risk 9 or more always first", while the reference ranks it 12. Whether that rule is the right policy is a product decision, not a scoring bug.
+
+### 8.2 Known limitations (stated plainly)
+
+* **Value is tier-driven.** `criteria.md` tells the model to let customer tier move value. Recomputed on the 28 scored requests: the **Pearson correlation between tier (1 is largest) and value is -0.91** (-0.913). The 8 requests from Tier 1 and 2 customers average a value of 8.9; the 12 requests from Tier 6 to 10 customers average 3.9. So value means "impact weighted by account size". The detail panel says so next to every score. *(An earlier version of this report said 14 requests for the Tier 6 to 10 group; recomputed, it is 12. The averages are unchanged.)*
+* **The reference ranking is not an independent baseline.** It was drafted with an AI coding assistant from the same rubric and the same 24 requests, and is pending review by the project owner. Agreement with it is not accuracy.
+* **Synthetic data only.** Every customer, request and article was written for this project. Real text is messier, longer and less evenly spread across risk and value; scoring on it is untested. No latency, cost or accuracy figure for live scoring has been measured.
+* **Determinism.** Before commit `9e5cbd1` scores varied between runs. Temperature 0 makes a fresh call expected, not guaranteed, to repeat a cached one; repeated `--fresh` runs were not re-verified bit-for-bit.
+* **The KB threshold margin is thin** (Section 5.3) and the 768-dimension check was done offline.
+* **KB matching is done in function memory.** In Live mode the KB check loads every chunk and compares in code; the HNSW index exists but is not used for this check. That is fine for six articles and will not scale to a large knowledge base without change.
+* **Demo screenshots.** The pipeline screenshots replay a recorded real result for `req_028`, because no model key was available when they were taken; a live call from this environment was not made.
+* **Hosted environment not verified.** The deployed site could not be reached from the build environment, so its configuration (keys, Supabase) is unverified.
+* **Single model vendor.** The web API depends on Gemini; there is no fallback provider there.
+
+## 9. Layer 2: predict before you build (Design, not implemented)
+
+> **Design, not implemented.** Nothing in this section exists in the repository or the live app. The "Layer 2" page in the console is a concept page labelled "Designed, not built".
+
+![Layer 2 workflow](diagrams/e-layer2-workflow.png)
+
+*Figure 30. Layer 2 workflow. Design, not implemented. Dashed boxes are concept steps; the green box is the human decision.*
+
+Layer 1 (everything above) decides what to look at first. Layer 2 would help decide whether a proposed change is worth building by forecasting its result **before** it is built. Design, not implemented:
+
+1. **The team proposes** a feature or fix.
+2. **The team sets the target**: a metric and a threshold that the team chooses. The layer never invents a target.
+3. **The layer returns a forecast** as a **range**, with its **main drivers** and a **confidence level**, rather than one number presented as fact.
+4. **It says "not enough data"** when the company's own history cannot support a forecast, instead of guessing.
+5. **An admin decides.** The layer never makes or executes a build decision.
+6. **After launch, the real outcome is measured** and **compared with the forecast**.
+7. **The layer learns from the company's own history**, so later forecasts improve; the comparison feeds step 3.
+
+## 10. Roadmap
+
+![Roadmap: what is built, what is planned, what is design only](diagrams/f-roadmap.png)
+
+*Figure 31. Roadmap: what is built, what is planned, what is design only.*
+
+**Gmail inbox agent. Planned, not in the live app.** An agent that reads requests arriving by email, turns each into a request and sends it through the same KB check, scoring and ranking. The live UI shows it as "Inbox, Next release", and it does nothing. The schema leaves room for it (`request_sources`, `channel`, `external_ref`), but no code reads email.
+
+**Versioned KB "skills" with a diff and an approval step. Planned, not in the live app.** Curated answer sets that the team reviews and publishes like a release: a visible diff between versions, an approval step before a version goes live, a record of which requests each version deflected, and rollback. The live UI shows it as "Skills, Next release", and it does nothing. The `kb_documents` columns `kind`, `version`, `supersedes_id` and `published` exist as hooks only.
+
+**Open risks for the inbox agent.**
+
+* **Gmail scopes.** Reading a mailbox needs Gmail API scopes that, to my understanding, Google classifies as restricted, which can require an app verification and security review before general use. *This was not checked against Google's documentation for this report (the documentation could not be opened from the build environment); treat it as a risk to confirm, not a finding.*
+* **Test users.** The project's Google sign-in is currently in Testing mode and invite-only (as stated by the project owner), so only accounts listed as test users can sign in. Any email-reading feature would inherit that constraint until the consent screen is published and verified.
+* **Privacy.** `web/public/privacy.html` describes the sign-in, scoring and storage flow; reading real customers' email would need its own review of what is stored and for how long.
+
+## 11. Running and deploying it
+
+**Python CLI (no key needed):**
 
 ```bash
 pip install -r requirements.txt
+python main.py            # reproduces sample-output/ byte-for-byte from cache.json
+python main.py --fresh    # needs a key: ignores and rewrites cache.json
 ```
 
-**Offline, no API key (reproduces `sample-output/` exactly):**
+**Web app:**
 
 ```bash
-python main.py
+cd web
+npm install
+npm run dev               # Demo works without keys; /api/* needs `vercel dev`
+npm test                  # 45 tests (13 database tests are skipped without Postgres)
+npm run test:db           # 58 tests, against a local Postgres 16 with pgvector
+npm run build             # type-checks, then builds web/dist
+npm run calibrate-kb      # re-checks the 0.82 threshold (uses a key if GEMINI_API_KEY is set)
 ```
 
-This reads every embedding and score from the committed `cache.json` and makes no network calls. Confirmed for this report: running it with no provider environment variables set at all reproduces `out/digest.md`, `out/alerts.md`, and `out/failures.md` byte-for-byte identical to `sample-output/`.
+**Environment variables (names only; set in Vercel):** `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3`, `SCORING_ENABLED`, `DAILY_SCORING_CAP`. Optional: `RATE_LIMIT_SALT`.
 
-**With a live key, to force fresh API calls:**
+**Supabase migrations**, run in order (see `supabase/README.md`):
 
-```bash
-cp .env.example .env   # fill in at least one provider's key
-export PROVIDER=gemini
-export GEMINI_API_KEY=your-key-here
-python main.py --fresh
-```
+| File | Purpose |
+|---|---|
+| `0001_scoring_log.sql` | Scoring log, limit and cache functions (service role only) |
+| `0002_core_schema.sql` | Profiles, customers, requests, events, KB tables, allowlist, helper functions, triggers, RLS, realtime |
+| `0003_seed_data.sql` | 15 synthetic customers and 30 synthetic requests (`source = seed`) |
+| `0004_kb_storage.sql` | Private `kb-uploads` bucket with vendor-only policies |
+| `0005_seed_kb.sql` | The six seed KB articles (embeddings are created by the server on first use) |
 
-`--fresh` ignores `cache.json`, calls the API for every embedding and score, and overwrites `cache.json` with the new results. Use it after editing `criteria.md`, switching `PROVIDER`/model, or changing `data/requests.json` or `data/customers.json`. Free-tier keys: Google AI Studio (Gemini), console.groq.com (Groq), openrouter.ai (OpenRouter), the Cloudflare dashboard (Workers AI), platform.deepseek.com (DeepSeek).
+Enable the Google provider in Supabase Auth and add `https://<your-domain>/?live=1` to the redirect URLs. Invite people with an insert into `vendor_allowlist` (vendors) or by setting `customers.contact_email` (customers).
 
-Output lands in `out/digest.md`, `out/alerts.md`, `out/failures.md` either way.
+**Vercel:** Root Directory `web`; `web/vercel.json` sets `npm run build` and the `dist` output, so no dashboard override is needed. Keep the root `vercel.json` and `.vercelignore` while a second project builds from the repository root.
+
+**Regenerating this report's assets:** `node web/scripts/report-screenshots.cjs` (with `npx vite preview --port 4173` serving `web/dist`), `python3 docs/diagrams/build_diagrams.py && node docs/diagrams/render-png.cjs`, `docs/diagrams/b-request-lifecycle.mmd` (Mermaid), and `node docs/build_pdf.cjs` for the PDF.
+
+**Verification log for this report.**
+
+* `python main.py` with no key: `digest.md`, `alerts.md`, `failures.md` identical to `sample-output/`.
+* `cd web && npm test`: 45 passed, 13 skipped. `npm run test:db`: 58 passed.
+* Figures in Section 8 recomputed with a short script over `cache.json`, `labels.json`, `data/` and the engine's own `agent_sort_key`: Pearson -0.913; 17 of 24 disagreements; mean absolute rank difference 3.17; value, effort and risk differences 0.96, 0.71, 0.42.
+* Every screenshot is of a screen that exists in the local production build of this commit; callouts are placed from live element positions.
+
+## 12. Sources and references
+
+**Files in this repository** (everything above is derived from these):
+
+* Python engine: `main.py`, `config.py`, `cache_store.py`, `providers/`, `criteria.md`, `labels.json`, `cache.json`, `data/requests.json`, `data/customers.json`, `kb/*.md`, `export_web_data.py`, `sample-output/`
+* Web app: `web/src/` (UI, stores), `web/shared/engine.ts` and `web/shared/api-types.ts`, `web/api/` (`score.ts`, `requests.ts`, `kb.ts`, `config.ts`, `_lib/`), `web/vercel.json`, `web/tests/`
+* Database: `supabase/migrations/0001` to `0005`, `supabase/README.md`, `web/tests/db/`
+* Earlier analysis: `docs/kb-threshold-768.md`, the original `docs/verdict-technical-report.md` (version 1)
+* Assets: `docs/screenshots/`, `docs/diagrams/`, `web/scripts/report-screenshots.cjs`
+
+**Official documentation.** The pages for the Gemini API (embeddings, text generation), Supabase (Row Level Security, Auth with Google, `pgvector`), Vercel Functions, and Google's Gmail scope and OAuth consent documentation could not be opened from the build environment (its network allow-list blocks those hosts), so **none are cited**. Statements about those services describe how this repository calls them and are backed by the code and tests listed above; they were not cross-checked against the vendors' documentation.
+
+---
+
+*Built by Heman Phadvas*
