@@ -1,0 +1,501 @@
+[
+  {
+    "name": "entry",
+    "title": "Start screen",
+    "caption": "Mode picker. No marketing page: three ways in plus a small sign-in link for invited accounts.",
+    "callouts": [
+      {
+        "n": 1,
+        "label": "Live demo (recommended): both sides in one split view"
+      },
+      {
+        "n": 2,
+        "label": "Customer portal only"
+      },
+      {
+        "n": 3,
+        "label": "Vendor console only"
+      },
+      {
+        "n": 4,
+        "label": "Sign in (invited accounts): opens Live mode"
+      },
+      {
+        "n": 5,
+        "label": "Command palette trigger (Ctrl/Cmd+K)"
+      }
+    ]
+  },
+  {
+    "name": "split-home",
+    "title": "Live demo: split view",
+    "caption": "Customer portal (left) and vendor console (right) over the same seed data. Seed data shown; nothing here was scored live.",
+    "callouts": [
+      {
+        "n": 1,
+        "label": "Always-visible mode badge: Demo, synthetic data, stored in this browser"
+      },
+      {
+        "n": 2,
+        "label": "Persona switcher: 15 synthetic customers with their tier"
+      },
+      {
+        "n": 3,
+        "label": "Portal tabs: Home, Submit a request, My requests, Help centre"
+      },
+      {
+        "n": 4,
+        "label": "Vendor console navigation, including the two \"Next release\" items"
+      },
+      {
+        "n": 5,
+        "label": "Ranked triage queue with urgent (risk 9+) pinned on top"
+      }
+    ]
+  },
+  {
+    "name": "portal-submit",
+    "title": "Customer portal: submit a request",
+    "caption": "Submit form with the three sample chips. 500-character cap with live counter.",
+    "callouts": [
+      {
+        "n": 1,
+        "label": "Sample requests: urgent security issue, covered by a help article, ordinary feature request"
+      },
+      {
+        "n": 2,
+        "label": "Request type"
+      },
+      {
+        "n": 3,
+        "label": "Description, capped at 500 characters"
+      },
+      {
+        "n": 4,
+        "label": "Character counter"
+      },
+      {
+        "n": 5,
+        "label": "Submit"
+      }
+    ]
+  },
+  {
+    "name": "pipeline-mid",
+    "title": "Animated pipeline (mid-run)",
+    "caption": "Pipeline card on the vendor side. REPLAY: /api/score was intercepted and answered with the recorded engine output for seed request req_028, because no model key was available when the screenshot was taken. The card shows its \"cached result\" badge.",
+    "callouts": [
+      {
+        "n": 1,
+        "label": "Pipeline card: Received, KB check, Scoring, Ranked"
+      },
+      {
+        "n": 2,
+        "label": "KB check: best article, similarity, threshold (0.614 < 0.82, so not covered)"
+      },
+      {
+        "n": 3,
+        "label": "Scoring: value, effort, risk and owner returned by the engine"
+      },
+      {
+        "n": 4,
+        "label": "Ranked: still placing the item in the queue"
+      },
+      {
+        "n": 5,
+        "label": "Marks the result as a replayed (cached) real result"
+      }
+    ]
+  },
+  {
+    "name": "pipeline-ranked",
+    "title": "Item slotted into the queue",
+    "caption": "After the pipeline finishes the new request appears in the queue with a \"new\" marker; items it displaced show how far they moved. Same replay as the previous screenshot.",
+    "callouts": [
+      {
+        "n": 1,
+        "label": "The new request, marked \"new\" and flagged Live"
+      },
+      {
+        "n": 2,
+        "label": "Pipeline result: rank and \"pinned as urgent\""
+      },
+      {
+        "n": 3,
+        "label": "Rows pushed down show a ▼ delta"
+      },
+      {
+        "n": 4,
+        "label": "Ranked count went from 28 to 29"
+      },
+      {
+        "n": 5,
+        "label": "Customer side: the submitted request and its status timeline"
+      }
+    ]
+  },
+  {
+    "name": "detail-panel",
+    "title": "Request detail and \"Why this rank\"",
+    "caption": "Side panel for the top-ranked seed request, req_028 (seed data).",
+    "callouts": [
+      {
+        "n": 1,
+        "label": "Request header: id, source badge, status, customer and tier"
+      },
+      {
+        "n": 2,
+        "label": "\"Why this rank\": rank, value/effort/risk meters, the exact rule applied and the tier caveat"
+      },
+      {
+        "n": 3,
+        "label": "The rule that placed it: urgent rule (risk desc, then value desc)"
+      },
+      {
+        "n": 4,
+        "label": "Honesty note: value is tier-driven (-0.91 correlation)"
+      },
+      {
+        "n": 5,
+        "label": "Decision actions: Planned, Shipped, Declined"
+      }
+    ]
+  },
+  {
+    "name": "detail-kb",
+    "title": "Detail panel: KB match, customer, reference ranking",
+    "caption": "Lower part of the same panel (seed data).",
+    "callouts": [
+      {
+        "n": 1,
+        "label": "KB match: article, similarity and the 0.82 threshold marker"
+      },
+      {
+        "n": 2,
+        "label": "Customer: tier, revenue, owner, risk, model"
+      },
+      {
+        "n": 3,
+        "label": "Reference ranking (AI-drafted, pending owner review)"
+      }
+    ]
+  },
+  {
+    "name": "loop-status",
+    "title": "Closing the loop",
+    "caption": "Vendor marks req_019 (a seed request from Contoso Ltd) as Planned; the customer timeline on the left updated at once. Both sides read the same browser store in Demo mode.",
+    "callouts": [
+      {
+        "n": 1,
+        "label": "Customer side: request with its timeline now at \"Planned\""
+      },
+      {
+        "n": 2,
+        "label": "Timeline: Submitted, Under review, Planned, Shipped"
+      },
+      {
+        "n": 3,
+        "label": "Vendor action that was pressed (Planned)"
+      }
+    ]
+  },
+  {
+    "name": "portal-home",
+    "title": "Customer portal: home",
+    "caption": "Counts and recent activity for the selected customer (seed data).",
+    "callouts": [
+      {
+        "n": 1,
+        "label": "Customer and tier (synthetic)"
+      },
+      {
+        "n": 2,
+        "label": "Open, Planned, Shipped, Answered counts"
+      },
+      {
+        "n": 3,
+        "label": "Recent activity"
+      }
+    ]
+  },
+  {
+    "name": "portal-help",
+    "title": "Customer portal: help centre",
+    "caption": "The six synthetic KB articles with search. These are the same articles the KB check compares requests against.",
+    "callouts": [
+      {
+        "n": 1,
+        "label": "Search articles"
+      },
+      {
+        "n": 2,
+        "label": "An article: opens as safe-rendered text"
+      }
+    ]
+  },
+  {
+    "name": "console-overview",
+    "title": "Vendor console: overview",
+    "caption": "KPIs, requests by owner and the value-vs-effort scatter (hand-rolled SVG). Seed data.",
+    "callouts": [
+      {
+        "n": 1,
+        "label": "KPIs: requests, ranked, deflected by KB, urgent, live submissions"
+      },
+      {
+        "n": 2,
+        "label": "Value vs effort; red = urgent, accent = live; points are clickable"
+      },
+      {
+        "n": 3,
+        "label": "Requests by owner"
+      }
+    ]
+  },
+  {
+    "name": "console-queue",
+    "title": "Vendor console: triage queue",
+    "caption": "Ranked table with pinned urgent group, filters and keyboard navigation (j/k, Enter). Seed data.",
+    "callouts": [
+      {
+        "n": 1,
+        "label": "Search and filters: owner, tier, status, source"
+      },
+      {
+        "n": 2,
+        "label": "Urgent group (risk 9+) pinned above everything else"
+      },
+      {
+        "n": 3,
+        "label": "Sticky header: rank, V/E/R, priority, owner, status"
+      },
+      {
+        "n": 4,
+        "label": "Keyboard hints: j/k move, Enter opens"
+      }
+    ]
+  },
+  {
+    "name": "console-alerts",
+    "title": "Vendor console: alerts",
+    "caption": "Requests scored risk 9 or higher with the model reasoning. Seed data.",
+    "callouts": [
+      {
+        "n": 1,
+        "label": "Reminder: for admin review only; Verdict never acts on an alert"
+      },
+      {
+        "n": 2,
+        "label": "An alert: risk, customer, owner and the model reasoning"
+      }
+    ]
+  },
+  {
+    "name": "console-customers",
+    "title": "Vendor console: customers",
+    "caption": "Accounts, tiers and request counts. In Demo the tier is read-only; vendors can edit it in Live mode. Seed data.",
+    "callouts": [
+      {
+        "n": 1,
+        "label": "Tier explanation; editable only in the Live workspace"
+      },
+      {
+        "n": 2,
+        "label": "Customers with tier, revenue, request count and average value"
+      }
+    ]
+  },
+  {
+    "name": "console-kb",
+    "title": "Vendor console: knowledge base",
+    "caption": "The 6 synthetic seed articles. Upload and delete exist only in Live mode, for vendors.",
+    "callouts": [
+      {
+        "n": 1,
+        "label": "Demo shows the seed articles; upload is Live mode only"
+      },
+      {
+        "n": 2,
+        "label": "Documents with source, size, chunks and requests deflected"
+      }
+    ]
+  },
+  {
+    "name": "console-evaluation",
+    "title": "Vendor console: evaluation",
+    "caption": "Agent ranking against the AI-drafted reference ranking, with caveats. Computed from the committed engine run.",
+    "callouts": [
+      {
+        "n": 1,
+        "label": "Caveat banner: the reference ranking is AI-drafted and pending owner review"
+      },
+      {
+        "n": 2,
+        "label": "Slope chart of agent rank to reference rank"
+      },
+      {
+        "n": 3,
+        "label": "Largest disagreements with reference notes"
+      }
+    ]
+  },
+  {
+    "name": "console-layer2",
+    "title": "Vendor console: Layer 2",
+    "caption": "Concept page, labelled \"Designed, not built\".",
+    "callouts": [
+      {
+        "n": 1,
+        "label": "Label: designed, not built"
+      },
+      {
+        "n": 2,
+        "label": "Concept flow, not a working feature"
+      }
+    ]
+  },
+  {
+    "name": "console-inbox",
+    "title": "Vendor console: Inbox placeholder",
+    "caption": "\"Next release\" placeholder. Not functional; nothing sends or receives messages.",
+    "callouts": [
+      {
+        "n": 1,
+        "label": "Next release badge in the sidebar"
+      },
+      {
+        "n": 2,
+        "label": "Description of what is planned"
+      }
+    ]
+  },
+  {
+    "name": "console-skills",
+    "title": "Vendor console: Skills placeholder",
+    "caption": "\"Next release\" placeholder. Not functional.",
+    "callouts": [
+      {
+        "n": 1,
+        "label": "Next release badge in the sidebar"
+      },
+      {
+        "n": 2,
+        "label": "Description of what is planned"
+      }
+    ]
+  },
+  {
+    "name": "command-palette",
+    "title": "Command palette",
+    "caption": "Ctrl/Cmd+K: jump to a request, switch view, restart the tour, toggle theme, reset the demo.",
+    "callouts": [
+      {
+        "n": 1,
+        "label": "Type to filter requests, views and actions"
+      },
+      {
+        "n": 2,
+        "label": "Selected result; Enter opens it"
+      },
+      {
+        "n": 3,
+        "label": "Keyboard hints"
+      }
+    ]
+  },
+  {
+    "name": "tour",
+    "title": "Guided tour",
+    "caption": "First visit to the split view starts a 5-step tour. It is skippable and restartable from the Help menu or the command palette.",
+    "callouts": [
+      {
+        "n": 1,
+        "label": "Coach mark: step title, text, Skip tour / Back / Next"
+      },
+      {
+        "n": 2,
+        "label": "Progress: 5 steps"
+      },
+      {
+        "n": 3,
+        "label": "Spotlight on the element being explained"
+      }
+    ]
+  },
+  {
+    "name": "scoring-unavailable",
+    "title": "Scoring unavailable",
+    "caption": "NOT intercepted: this local preview serves only static files, so /api/score does not exist and the app shows its real failure state. The request is kept unscored and no score is estimated. The deployed site shows the same state when scoring is off, limited or not configured.",
+    "callouts": [
+      {
+        "n": 1,
+        "label": "\"Live scoring unavailable right now\": no score is shown or estimated"
+      },
+      {
+        "n": 2,
+        "label": "KB check stage marked failed; later stages stay waiting"
+      },
+      {
+        "n": 3,
+        "label": "Customer side: request saved, unscored, with the same message"
+      }
+    ]
+  },
+  {
+    "name": "mobile-customer",
+    "title": "Mobile: customer tab",
+    "caption": "At 390 px the split view becomes two tabs. Seed data.",
+    "callouts": [
+      {
+        "n": 1,
+        "label": "Tab toggle: Customer / Vendor"
+      },
+      {
+        "n": 2,
+        "label": "Persona switcher"
+      },
+      {
+        "n": 3,
+        "label": "Mode badge (the text is hidden on narrow screens; it stays available as a tooltip and to screen readers)"
+      }
+    ]
+  },
+  {
+    "name": "mobile-vendor",
+    "title": "Mobile: vendor tab",
+    "caption": "Console navigation becomes a scrolling chip row; the queue keeps rank, request, V/E/R and drops secondary columns.",
+    "callouts": [
+      {
+        "n": 1,
+        "label": "Console sections as a scrolling row"
+      },
+      {
+        "n": 2,
+        "label": "Filters in two columns"
+      },
+      {
+        "n": 3,
+        "label": "Urgent group still pinned"
+      }
+    ]
+  },
+  {
+    "name": "mobile-detail",
+    "title": "Mobile: detail panel",
+    "caption": "Detail panel full width on mobile (seed data).",
+    "callouts": [
+      {
+        "n": 1,
+        "label": "Header"
+      },
+      {
+        "n": 2,
+        "label": "\"Why this rank\""
+      },
+      {
+        "n": 3,
+        "label": "Decision actions"
+      }
+    ]
+  }
+]
