@@ -1,5 +1,6 @@
 @page { size: A4; }
 html { font-size: 10pt; }
+html, body { margin: 0; padding: 0; }
 body { font-family: Inter, "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif; color: #17171a; line-height: 1.5; margin: 0; max-width: none; }
 h1 { font-size: 21pt; margin: 0 0 4pt; letter-spacing: -0.02em; }
 h2 { font-size: 15pt; margin: 22pt 0 6pt; padding-bottom: 3pt; border-bottom: 1.5px solid #0b7285; break-after: avoid; }
@@ -16,7 +17,8 @@ th, td { border: 1px solid #d6d6dc; padding: 3pt 5pt; vertical-align: top; }
 blockquote { margin: 8pt 0; padding: 5pt 10pt; border-left: 3px solid #a15c07; background: #fdf1dc; }
 blockquote p { margin: 2pt 0; }
 figure { margin: 10pt 0 4pt; break-inside: avoid; }
-figure img { display: block; width: 100%; max-height: 190mm; object-fit: contain; border: 1px solid #e2e2e7; border-radius: 4px; }
+figure { padding: 0; }
+figure img { display: block; box-sizing: border-box; width: 100%; max-height: 190mm; object-fit: contain; border: 1px solid #e2e2e7; border-radius: 4px; }
 figure:has(img[src*="mobile-"]) img { width: auto; height: 150mm; margin: 0 auto; }
 figure:has(img[src*="architecture.png"]) img { width: 48%; margin: 0 auto; }
 figure.small img { width: 55%; margin: 0 auto; }
@@ -24,8 +26,20 @@ figcaption { display: none; }
 img { max-width: 100%; }
 p > em:only-child { color: #4d4d56; font-size: 9pt; }
 ol { margin: 4pt 0 10pt; padding-left: 18pt; font-size: 9.2pt; break-before: avoid; }
-nav#TOC { break-after: page; }
+nav#TOC { margin: 14pt 0 0; }
+nav#TOC::before { content: 'Contents'; display: block; font-size: 13pt; font-weight: 700; margin-bottom: 4pt; color: #0b7285; }
+nav#TOC ul { line-height: 1.7; font-size: 10.5pt; }
+.tryit { break-before: page; break-inside: avoid; border: 1.5px solid #0b7285; background: #e3f3f6; border-radius: 8px; padding: 8pt 12pt; margin: 0 0 14pt; }
+.tryit p { margin: 3pt 0; }
+.tryit ol { margin: 3pt 0 4pt; padding-left: 16pt; font-size: 9.6pt; }
+h1 { break-after: avoid; }
 nav#TOC ul { list-style: none; padding-left: 10pt; }
 nav#TOC > ul { padding-left: 0; }
 nav#TOC a { color: #17171a; }
 hr { border: 0; border-top: 1px solid #d6d6dc; margin: 18pt 0 6pt; }
+
+figure img { width: 86%; margin-left: auto; margin-right: auto; }
+figure:has(img[src*="screenshots/annotated/"]):not(:has(img[src*="mobile-"])) img { width: auto; max-width: 100%; max-height: 92mm; }
+figure:has(img[src*="diagrams/"]) img { width: 100%; max-height: none; }
+figure:has(img[src*="architecture.png"]) img { width: 48%; }
+thead { display: table-header-group; }

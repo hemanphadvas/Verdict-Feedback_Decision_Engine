@@ -11,12 +11,20 @@ const html = join(process.env.TMPDIR || os.tmpdir(), 'verdict-report.html');
 execFileSync('pandoc', [
   join(DOCS, 'verdict-technical-report.md'), '-f', 'markdown+implicit_figures', '-t', 'html5', '--standalone', '--embed-resources',
   '--resource-path', DOCS, '--css', join(DOCS, 'report.css'), '--toc', '--toc-depth=2',
-  '--metadata', 'pagetitle=Verdict Technical Report v2', '-o', html,
+  '--metadata', 'pagetitle=Verdict Technical Report v2', '-V', 'document-css=false', '-o', html,
 ], { stdio: 'inherit' });
 (async () => {
   const b = await chromium.launch();
   const p = await b.newPage();
   await p.goto('file://' + html, { waitUntil: 'load' });
+  // Page 1 = title, repository line, version note and the contents list; page 2 starts with the "Try it" box.
+  await p.evaluate(() => {
+    const toc = document.querySelector('nav#TOC');
+    const box = document.querySelector('.tryit');
+    const inner = toc && toc.querySelector('li > ul'); // drop the document-title entry; keep the 12 sections
+    if (inner) { toc.innerHTML = ''; toc.appendChild(inner); }
+    if (toc && box) box.parentNode.insertBefore(toc, box);
+  });
   await p.pdf({
     path: join(DOCS, 'verdict-technical-report.pdf'), format: 'A4', printBackground: true,
     margin: { top: '16mm', bottom: '17mm', left: '15mm', right: '15mm' },
