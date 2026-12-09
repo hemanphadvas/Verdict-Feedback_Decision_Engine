@@ -171,11 +171,25 @@ npm run build
 `SUPABASE_SERVICE_ROLE_KEY` (used only inside `web/api/`), `GEMINI_API_KEY`,
 `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3`, `SCORING_ENABLED`, `DAILY_SCORING_CAP`.
 
-Screenshots: [docs/screenshots/](docs/screenshots/).
+Screenshots: [docs/screenshots/](docs/screenshots/) (see the technical report below).
 
 ## Technical report
 
-A full write-up of the architecture, scoring/ranking logic, caching design,
-and an evaluation of the agent's ranking against `labels.json`:
-[docs/verdict-technical-report.pdf](docs/verdict-technical-report.pdf)
-([source](docs/verdict-technical-report.md)).
+**[Technical report v2 (PDF)](docs/verdict-technical-report.pdf)** ([Markdown source](docs/verdict-technical-report.md)):
+what Verdict is, a walkthrough of every screen with annotated screenshots, the system
+architecture, the request lifecycle with the exact limits from the code, the scoring
+engine and ranking rule, the data model and row-level-security rules, the evaluation
+with its caveats, and the roadmap. It labels what is built, what is **planned, not in
+the live app** (Gmail inbox agent, versioned KB skills) and what is **design, not
+implemented** (Layer 2).
+
+![Split view: customer portal and vendor console side by side](docs/screenshots/annotated/split-home.png)
+
+![The animated pipeline: Received, KB check, Scoring, Ranked](docs/screenshots/annotated/pipeline-mid.png)
+
+![Why this rank: value, effort, risk and the exact rule applied](docs/screenshots/annotated/detail-panel.png)
+
+*Screenshots show seed data in Demo mode. The pipeline screenshot replays the recorded
+engine output for seed request `req_028` because no model key was available when it was
+taken; see the report for details. Raw and annotated versions: [docs/screenshots/](docs/screenshots/).
+Diagrams (with sources): [docs/diagrams/](docs/diagrams/).*

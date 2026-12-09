@@ -1,0 +1,39 @@
+%%{init: {"theme":"base","themeVariables":{"fontSize":"17px","fontFamily":"Inter, Arial, sans-serif","actorBkg":"#e3f3f6","actorBorder":"#0b7285","signalColor":"#333","noteBkgColor":"#fdf1dc","noteBorderColor":"#a15c07"},"sequence":{"mirrorActors":false,"messageMargin":28,"actorMargin":50,"width":170}}}%%
+sequenceDiagram
+  autonumber
+  actor C as Customer
+  participant B as Browser<br/>(store)
+  participant F as /api/score<br/>(Vercel function)
+  participant DB as Supabase<br/>(scoring_log)
+  participant GM as Gemini API
+  participant V as Vendor console
+  C->>B: Submit (subject + text, max 500 chars)
+  B->>F: POST { subject, text, type, customer_id }
+  Note over F: SCORING_ENABLED off? refuse (503)<br/>Validate body (400)<br/>No quota store or model key? refuse (503)
+  F->>DB: cached_scoring_result(input hash)
+  alt identical input scored before
+    DB-->>F: stored real result
+    F-->>B: result, cached = true
+  else new input
+    F->>DB: consume_scoring_quota (advisory lock)
+    Note over DB: 5 per IP per hour<br/>DAILY_SCORING_CAP per UTC day (default 100)
+    alt limit reached
+      DB-->>F: not allowed
+      F-->>B: 429 rate_limited / daily_cap
+    else allowed
+      F->>GM: embed request text (768 dims)
+      F->>F: cosine vs every KB chunk
+      alt best similarity >= 0.82
+        F-->>B: kb.covered = true, scoring = null
+      else not covered
+        F->>GM: generate (criteria.md + customer + request), temp 0
+        GM-->>F: JSON reply
+        Note over F: parse, validate (ints 1-10, owner, reasoning)<br/>up to 3 attempts, never an estimated score
+        F->>DB: finish_scoring (log + result)
+        F-->>B: kb, value, effort, risk, owner, reasoning
+      end
+    end
+  end
+  B->>B: pipeline animation, then agent_sort_key ranking
+  B-->>V: new row slotted into queue, rank change highlighted
+  Note over B,V: Live mode: /api/requests inserts the row first,<br/>writes the result after scoring, and Supabase realtime<br/>pushes the change to the vendor console
