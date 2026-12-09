@@ -4,6 +4,16 @@
 
 *Version 2 extends the original engine-only report with the web app (Vite + React + TypeScript in `web/`, serverless API in `web/api/`, Supabase, Gemini). Everything here describes what exists in the repository today. Anything that does not exist is labelled **Planned, not in the live app** or **Design, not implemented**.*
 
+::: {.tryit}
+**Try it in 60 seconds** &nbsp;·&nbsp; <https://verdict-feedback-decision-engine-ten.vercel.app>
+
+1. Open the site and choose **Live demo**. A five-step tour starts (skippable).
+2. In the customer pane open **Submit a request**, press a sample chip (urgent security issue, a question covered by a help article, or an ordinary feature request), then **Submit request**.
+3. On the vendor side watch the pipeline run, open the new row to read "Why this rank", press **Planned**, and switch the left pane to **My requests** to see the customer's timeline change.
+
+No sign-in is needed in Demo mode; the data is synthetic and stays in your browser. Section 2 explains Demo and Live modes.
+:::
+
 ## 1. Summary
 
 **What Verdict is.** Support, bug, feature, sales and security requests arrive as free text with no consistent signal of how urgent or valuable each one is. Verdict does a first pass of triage for the team that has to read them:
@@ -21,7 +31,7 @@
 |---|---|---|
 | Python engine (CLI): KB check, scoring, ranking, committed cache, three output files | Built. `python main.py` reproduces `sample-output/` byte-for-byte with no API key | `main.py`, `cache_store.py`, `providers/`, `criteria.md` |
 | Web app, **Demo mode**: split view of customer portal and vendor console, guided tour, command palette, seed data and your own changes stored in the browser | Built | `web/src/` |
-| **Live scoring** of new requests, with a per-IP limit, a daily cap and a kill switch | Built (code and tests). Whether the hosted site has keys configured was not verified for this report | `web/api/score.ts`, `web/api/_lib/` |
+| **Live scoring** of new requests, with a per-IP limit, a daily cap and a kill switch | Built (code and tests). The build environment could not reach the hosted site. On 9 Dec 2026 the project owner set the Supabase and Gemini environment variables in Vercel, redeployed production, and reports that live scoring works on the hosted site. This was reported by the owner and was not verified from the build environment. | `web/api/score.ts`, `web/api/_lib/` |
 | **Live mode**: invite-only shared workspace with Google sign-in, row-level security, realtime updates, tier editing, KB upload | Built (code, migrations and tests). Not exercised against a hosted Supabase project in this report | `web/src/store/live.ts`, `web/api/requests.ts`, `web/api/kb.ts`, `supabase/migrations/` |
 
 **What is not live:**
@@ -39,7 +49,7 @@
 
 **Live URL:** <https://verdict-feedback-decision-engine-ten.vercel.app>
 
-> **Honesty note on this URL.** The build environment that produced this report could not reach the deployed site (outbound traffic to it is blocked), so the site itself was not opened. All screenshots were taken from a local production build of the same repository commit. Whether the hosted site currently has its Gemini and Supabase environment variables set was not verified. If scoring is not configured the app says so (see 3.12); the seed experience still works.
+> **Honesty note on this URL.** The build environment that produced this report could not reach the deployed site (outbound traffic to it is blocked), so the site itself was not opened. All screenshots were taken from a local production build of the same repository commit. On 9 Dec 2026 the project owner set the Supabase and Gemini environment variables in Vercel, redeployed production, and reports that live scoring works on the hosted site. This was reported by the owner and was not verified from the build environment. If scoring is not configured the app says so (see 3.12); the seed experience still works.
 
 | | **Demo mode** (recommended) | **Live mode** |
 |---|---|---|
@@ -58,6 +68,8 @@ Every screenshot below was captured from the running app in Demo mode at a devic
 
 ### 3.1 Start screen (mode picker)
 
+**What it shows.** No marketing page: the product name, one sentence about what it does, and three ways in. **What the user does.** Picks a card. The last choice is remembered (`localStorage` key `verdict.lastChoice`, wrapped in try/catch) and shown as a "Last used" badge; "Recommended" marks the split view. **Behind it.** Routing is hash-based (`#/demo`, `#/portal`, `#/console`, `#/live`), so every view is linkable and the static host needs no rewrite rules. The sign-in link opens Live mode, which first asks `/api/config` whether Supabase is configured.
+
 ![Start screen](screenshots/annotated/entry.png)
 
 *Figure 1. Start screen. Mode picker. No marketing page: three ways in plus a small sign-in link for invited accounts.*
@@ -68,9 +80,9 @@ Every screenshot below was captured from the running app in Demo mode at a devic
 4. Sign in (invited accounts): opens Live mode
 5. Command palette trigger (Ctrl/Cmd+K)
 
-**What it shows.** No marketing page: the product name, one sentence about what it does, and three ways in. **What the user does.** Picks a card. The last choice is remembered (`localStorage` key `verdict.lastChoice`, wrapped in try/catch) and shown as a "Last used" badge; "Recommended" marks the split view. **Behind it.** Routing is hash-based (`#/demo`, `#/portal`, `#/console`, `#/live`), so every view is linkable and the static host needs no rewrite rules. The sign-in link opens Live mode, which first asks `/api/config` whether Supabase is configured.
-
 ### 3.2 Live demo: the split view
+
+**What it shows.** The customer portal on the left and the vendor console on the right, over the same store, so an action on one side is visible on the other immediately. **What the user does.** Switches persona, browses either side, submits requests, makes decisions. **Behind it.** In Demo mode a `DemoStore` holds the seed data and merges in anything saved under `localStorage` key `verdict.demo.v1`. Rankings are computed in the browser by the TypeScript port of the engine's sort key (Section 6), which is tested to reproduce all 28 seed ranks exactly. The mode badge is always visible, so it is never ambiguous whether data is synthetic and local (Demo) or shared (Live). On a phone the two panes become two tabs (3.11).
 
 ![Live demo: split view](screenshots/annotated/split-home.png)
 
@@ -82,9 +94,9 @@ Every screenshot below was captured from the running app in Demo mode at a devic
 4. Vendor console navigation, including the two "Next release" items
 5. Ranked triage queue with urgent (risk 9+) pinned on top
 
-**What it shows.** The customer portal on the left and the vendor console on the right, over the same store, so an action on one side is visible on the other immediately. **What the user does.** Switches persona, browses either side, submits requests, makes decisions. **Behind it.** In Demo mode a `DemoStore` holds the seed data and merges in anything saved under `localStorage` key `verdict.demo.v1`. Rankings are computed in the browser by the TypeScript port of the engine's sort key (Section 6), which is tested to reproduce all 28 seed ranks exactly. The mode badge is always visible, so it is never ambiguous whether data is synthetic and local (Demo) or shared (Live). On a phone the two panes become two tabs (3.11).
-
 ### 3.3 The animated pipeline
+
+**What it shows.** The customer's "Submit a request" screen: type, subject, description with a live counter capped at 500 characters, and three sample chips that fill the form. **What the user does.** Fills the form (or taps a chip) and submits. **Behind it.** The browser validates (subject up to 120 characters, description 1 to 500), saves the request locally as "pending", and calls `POST /api/score`. The text is sent as data, and the server treats it as data (Section 5).
 
 ![Customer portal: submit a request](screenshots/annotated/portal-submit.png)
 
@@ -96,7 +108,7 @@ Every screenshot below was captured from the running app in Demo mode at a devic
 4. Character counter
 5. Submit
 
-**What it shows.** The customer's "Submit a request" screen: type, subject, description with a live counter capped at 500 characters, and three sample chips that fill the form. **What the user does.** Fills the form (or taps a chip) and submits. **Behind it.** The browser validates (subject up to 120 characters, description 1 to 500), saves the request locally as "pending", and calls `POST /api/score`. The text is sent as data, and the server treats it as data (Section 5).
+**What it shows.** The vendor side runs **Received, KB check, Scoring, Ranked**. Each stage shows the real output of the API call: the best-matching article and its similarity against the 0.82 threshold, then value, effort, risk and owner. **What the user does.** Watches (or opens the row afterwards). **Behind it.** All numbers come from the server response; the delays between stages (about 650 to 700 ms each) only pace the reveal and are zero when the operating system asks for reduced motion. If the KB check covers the request, the Scoring and Ranked stages show "skipped" and the customer is pointed to the article. A "cached result" badge appears when the server returned an earlier real result for an identical input.
 
 ![Animated pipeline (mid-run)](screenshots/annotated/pipeline-mid.png)
 
@@ -108,7 +120,7 @@ Every screenshot below was captured from the running app in Demo mode at a devic
 4. Ranked: still placing the item in the queue
 5. Marks the result as a replayed (cached) real result
 
-**What it shows.** The vendor side runs **Received, KB check, Scoring, Ranked**. Each stage shows the real output of the API call: the best-matching article and its similarity against the 0.82 threshold, then value, effort, risk and owner. **What the user does.** Watches (or opens the row afterwards). **Behind it.** All numbers come from the server response; the delays between stages (about 650 to 700 ms each) only pace the reveal and are zero when the operating system asks for reduced motion. If the KB check covers the request, the Scoring and Ranked stages show "skipped" and the customer is pointed to the article. A "cached result" badge appears when the server returned an earlier real result for an identical input.
+**What it shows.** After the pipeline finishes, the request is slotted into the queue with a "new" marker; rows it pushed down show how far they moved (the highlight fades after a few seconds). The request is flagged **Live** so it can never be mistaken for seed data. **Behind it.** `rankRequests` re-ranks everything in the store; the urgent rule put this request at rank 2 of 29, just below `req_028`.
 
 ![Item slotted into the queue](screenshots/annotated/pipeline-ranked.png)
 
@@ -120,9 +132,9 @@ Every screenshot below was captured from the running app in Demo mode at a devic
 4. Ranked count went from 28 to 29
 5. Customer side: the submitted request and its status timeline
 
-**What it shows.** After the pipeline finishes, the request is slotted into the queue with a "new" marker; rows it pushed down show how far they moved (the highlight fades after a few seconds). The request is flagged **Live** so it can never be mistaken for seed data. **Behind it.** `rankRequests` re-ranks everything in the store; the urgent rule put this request at rank 2 of 29, just below `req_028`.
-
 ### 3.4 Customer portal
+
+**Home** shows counts of the customer's open, planned, shipped and answered requests and their recent activity. The **persona switcher** (Demo only) lists the 15 synthetic customers with their tier; in Live mode a customer is bound to their own account and has no switcher.
 
 ![Customer portal: home](screenshots/annotated/portal-home.png)
 
@@ -132,7 +144,7 @@ Every screenshot below was captured from the running app in Demo mode at a devic
 2. Open, Planned, Shipped, Answered counts
 3. Recent activity
 
-**Home** shows counts of the customer's open, planned, shipped and answered requests and their recent activity. The **persona switcher** (Demo only) lists the 15 synthetic customers with their tier; in Live mode a customer is bound to their own account and has no switcher.
+**Help centre** lists the six synthetic KB articles with client-side search (all words must match the title or body). Article text is rendered by a small safe renderer (headings, lists, `code`, bold) that builds React elements and never uses `innerHTML`, so customer-written or uploaded text can only ever appear as text.
 
 ![Customer portal: help centre](screenshots/annotated/portal-help.png)
 
@@ -141,13 +153,13 @@ Every screenshot below was captured from the running app in Demo mode at a devic
 1. Search articles
 2. An article: opens as safe-rendered text
 
-**Help centre** lists the six synthetic KB articles with client-side search (all words must match the title or body). Article text is rendered by a small safe renderer (headings, lists, `code`, bold) that builds React elements and never uses `innerHTML`, so customer-written or uploaded text can only ever appear as text.
-
 **My requests** (shown in 3.7) lists each request with a status timeline: **Submitted, Under review, Planned, Shipped**, or **Submitted, Answered by help article** when the KB deflected it, or ending in **Declined**. Seed statuses are not invented decisions: KB-covered requests are "answered" and everything the engine ranked is "under review".
 
 ### 3.5 Vendor console
 
 The console has a left sidebar (a scrolling chip row on a phone): Overview, Triage queue, Alerts, Customers, Knowledge base, Evaluation, Layer 2 (a concept page, **Design, not implemented**), and the two "Next release" items (**Planned, not in the live app**).
+
+**Overview.** Five KPIs (requests, ranked, deflected by KB, urgent, live submissions), a value-versus-effort scatter drawn as hand-written SVG (red points are urgent, the accent colour marks live submissions, every point is a focusable button that opens the request) and requests by owner. All counts are computed from the requests in the store.
 
 ![Vendor console: overview](screenshots/annotated/console-overview.png)
 
@@ -157,7 +169,7 @@ The console has a left sidebar (a scrolling chip row on a phone): Overview, Tria
 2. Value vs effort; red = urgent, accent = live; points are clickable
 3. Requests by owner
 
-**Overview.** Five KPIs (requests, ranked, deflected by KB, urgent, live submissions), a value-versus-effort scatter drawn as hand-written SVG (red points are urgent, the accent colour marks live submissions, every point is a focusable button that opens the request) and requests by owner. All counts are computed from the requests in the store.
+**Triage queue.** The ranked table. Urgent requests (risk 9 or more) are pinned in their own group above everyone else; requests that are not ranked (answered by the KB, or awaiting or missing a score) sit in a third group. Filters: search, owner, tier band, status, source. Keyboard: `j` and `k` move, `Enter` opens, `Esc` closes the panel. The table header is sticky and each row is focusable and labelled for screen readers.
 
 ![Vendor console: triage queue](screenshots/annotated/console-queue.png)
 
@@ -168,7 +180,7 @@ The console has a left sidebar (a scrolling chip row on a phone): Overview, Tria
 3. Sticky header: rank, V/E/R, priority, owner, status
 4. Keyboard hints: j/k move, Enter opens
 
-**Triage queue.** The ranked table. Urgent requests (risk 9 or more) are pinned in their own group above everyone else; requests that are not ranked (answered by the KB, or awaiting or missing a score) sit in a third group. Filters: search, owner, tier band, status, source. Keyboard: `j` and `k` move, `Enter` opens, `Esc` closes the panel. The table header is sticky and each row is focusable and labelled for screen readers.
+**Alerts.** Every request scored risk 9 or higher with the model's reasoning, and a reminder that Verdict never acts on an alert.
 
 ![Vendor console: alerts](screenshots/annotated/console-alerts.png)
 
@@ -177,7 +189,7 @@ The console has a left sidebar (a scrolling chip row on a phone): Overview, Tria
 1. Reminder: for admin review only; Verdict never acts on an alert
 2. An alert: risk, customer, owner and the model reasoning
 
-**Alerts.** Every request scored risk 9 or higher with the model's reasoning, and a reminder that Verdict never acts on an alert.
+**Customers.** Accounts with tier, revenue, request count and average value, expandable to their requests. In Demo mode the tier is read-only. In Live mode a vendor can edit it; the change applies to new requests only, and existing scores are not recomputed.
 
 ![Vendor console: customers](screenshots/annotated/console-customers.png)
 
@@ -186,7 +198,7 @@ The console has a left sidebar (a scrolling chip row on a phone): Overview, Tria
 1. Tier explanation; editable only in the Live workspace
 2. Customers with tier, revenue, request count and average value
 
-**Customers.** Accounts with tier, revenue, request count and average value, expandable to their requests. In Demo mode the tier is read-only. In Live mode a vendor can edit it; the change applies to new requests only, and existing scores are not recomputed.
+**Knowledge base.** The six seed articles with source, size, chunk count and how many requests each deflected. In Live mode vendors can upload `.md` and `.txt` files (up to 200 KB) and delete documents (Section 5 describes the pipeline). PDF is refused with a message.
 
 ![Vendor console: knowledge base](screenshots/annotated/console-kb.png)
 
@@ -195,7 +207,7 @@ The console has a left sidebar (a scrolling chip row on a phone): Overview, Tria
 1. Demo shows the seed articles; upload is Live mode only
 2. Documents with source, size, chunks and requests deflected
 
-**Knowledge base.** The six seed articles with source, size, chunk count and how many requests each deflected. In Live mode vendors can upload `.md` and `.txt` files (up to 200 KB) and delete documents (Section 5 describes the pipeline). PDF is refused with a message.
+**Evaluation.** The engine's ranking against the reference ranking, computed from the committed run: counts, a slope chart from agent rank to reference rank, and the largest disagreements with the reference's own notes. A warning banner states that the reference ranking is AI-drafted and pending owner review. Section 8 recomputes these numbers independently.
 
 ![Vendor console: evaluation](screenshots/annotated/console-evaluation.png)
 
@@ -205,7 +217,7 @@ The console has a left sidebar (a scrolling chip row on a phone): Overview, Tria
 2. Slope chart of agent rank to reference rank
 3. Largest disagreements with reference notes
 
-**Evaluation.** The engine's ranking against the reference ranking, computed from the committed run: counts, a slope chart from agent rank to reference rank, and the largest disagreements with the reference's own notes. A warning banner states that the reference ranking is AI-drafted and pending owner review. Section 8 recomputes these numbers independently.
+**Layer 2.** A concept page labelled "Designed, not built". It contains no functionality. See Section 9.
 
 ![Vendor console: Layer 2](screenshots/annotated/console-layer2.png)
 
@@ -214,9 +226,9 @@ The console has a left sidebar (a scrolling chip row on a phone): Overview, Tria
 1. Label: designed, not built
 2. Concept flow, not a working feature
 
-**Layer 2.** A concept page labelled "Designed, not built". It contains no functionality. See Section 9.
-
 ### 3.6 "Why this rank" and the detail panel
+
+**What it shows.** Opening any request (click, or `j`/`k` then `Enter`) slides in a panel. The "Why this rank" block states the rank, shows value, effort and risk as meters, and spells out the **exact rule applied** with the numbers substituted: for an urgent request the key `risk 10, value 8` under the urgent rule (risk descending, then value descending, effort not used); for everything else a line such as `10 - 0.5 x 2 = 9.0`. It also carries the honesty note that value is tier-driven. **Behind it.** The rule text comes from `rankRule()` in `web/shared/engine.ts`, the same module that does the ranking, so the explanation cannot drift from the behaviour.
 
 ![Request detail and "Why this rank"](screenshots/annotated/detail-panel.png)
 
@@ -228,7 +240,7 @@ The console has a left sidebar (a scrolling chip row on a phone): Overview, Tria
 4. Honesty note: value is tier-driven (-0.91 correlation)
 5. Decision actions: Planned, Shipped, Declined
 
-**What it shows.** Opening any request (click, or `j`/`k` then `Enter`) slides in a panel. The "Why this rank" block states the rank, shows value, effort and risk as meters, and spells out the **exact rule applied** with the numbers substituted: for an urgent request the key `risk 10, value 8` under the urgent rule (risk descending, then value descending, effort not used); for everything else a line such as `10 - 0.5 x 2 = 9.0`. It also carries the honesty note that value is tier-driven. **Behind it.** The rule text comes from `rankRule()` in `web/shared/engine.ts`, the same module that does the ranking, so the explanation cannot drift from the behaviour.
+**Lower half.** The model's full reasoning (shown for scored requests), the KB match with its similarity drawn against the 0.82 threshold, the customer (tier, revenue, owner, risk, model), and, for seed requests, the reference rank and scores with the AI-drafted caveat. An activity list records each status change with who made it.
 
 ![Detail panel: KB match, customer, reference ranking](screenshots/annotated/detail-kb.png)
 
@@ -238,9 +250,9 @@ The console has a left sidebar (a scrolling chip row on a phone): Overview, Tria
 2. Customer: tier, revenue, owner, risk, model
 3. Reference ranking (AI-drafted, pending owner review)
 
-**Lower half.** The model's full reasoning (shown for scored requests), the KB match with its similarity drawn against the 0.82 threshold, the customer (tier, revenue, owner, risk, model), and, for seed requests, the reference rank and scores with the AI-drafted caveat. An activity list records each status change with who made it.
-
 ### 3.7 Closing the loop
+
+**What it shows.** The vendor marks a request **Planned**, **Shipped** or **Declined** (or **Reopen**). The customer's timeline updates at once. **Behind it.** In Demo both panes read the same in-browser store. In Live mode the change is an `UPDATE` of the `status` column only (the only column a vendor's browser is allowed to change); Supabase realtime pushes it to the customer's session, with a 10-second polling fallback when the realtime channel is not connected.
 
 ![Closing the loop](screenshots/annotated/loop-status.png)
 
@@ -250,9 +262,9 @@ The console has a left sidebar (a scrolling chip row on a phone): Overview, Tria
 2. Timeline: Submitted, Under review, Planned, Shipped
 3. Vendor action that was pressed (Planned)
 
-**What it shows.** The vendor marks a request **Planned**, **Shipped** or **Declined** (or **Reopen**). The customer's timeline updates at once. **Behind it.** In Demo both panes read the same in-browser store. In Live mode the change is an `UPDATE` of the `status` column only (the only column a vendor's browser is allowed to change); Supabase realtime pushes it to the customer's session, with a 10-second polling fallback when the realtime channel is not connected.
-
 ### 3.8 Guided tour
+
+**What it shows.** Five coach marks: you are the customer; send a request; watch it get ranked; see why it ranks there; close the loop. **What the user does.** Next, Back, or Skip. The tour starts once on a first visit to the split view (`verdict.tourDone` in `localStorage`) and can be restarted from the Help menu or the command palette. It also responds to the arrow keys and `Esc`.
 
 ![Guided tour](screenshots/annotated/tour.png)
 
@@ -262,9 +274,9 @@ The console has a left sidebar (a scrolling chip row on a phone): Overview, Tria
 2. Progress: 5 steps
 3. Spotlight on the element being explained
 
-**What it shows.** Five coach marks: you are the customer; send a request; watch it get ranked; see why it ranks there; close the loop. **What the user does.** Next, Back, or Skip. The tour starts once on a first visit to the split view (`verdict.tourDone` in `localStorage`) and can be restarted from the Help menu or the command palette. It also responds to the arrow keys and `Esc`.
-
 ### 3.9 Command palette
+
+**What it shows.** `Ctrl/Cmd+K` opens a palette to jump to a request (by subject or id), switch view, toggle the theme, restart the tour or reset the demo. Up and Down move, `Enter` selects, `Esc` closes.
 
 ![Command palette](screenshots/annotated/command-palette.png)
 
@@ -273,8 +285,6 @@ The console has a left sidebar (a scrolling chip row on a phone): Overview, Tria
 1. Type to filter requests, views and actions
 2. Selected result; Enter opens it
 3. Keyboard hints
-
-**What it shows.** `Ctrl/Cmd+K` opens a palette to jump to a request (by subject or id), switch view, toggle the theme, restart the tour or reset the demo. Up and Down move, `Enter` selects, `Esc` closes.
 
 ### 3.10 Inbox and Skills: "Next release" placeholders
 
@@ -285,14 +295,14 @@ The console has a left sidebar (a scrolling chip row on a phone): Overview, Tria
 1. Next release badge in the sidebar
 2. Description of what is planned
 
+**What they show.** Two sidebar items carry a "Next release" badge and open a short description of what is coming. **They are not functional**: nothing sends or receives email, and no skill can be created. They correspond to the **Planned, not in the live app** items in Section 10.
+
 ![Vendor console: Skills placeholder](screenshots/annotated/console-skills.png)
 
 *Figure 21. Vendor console: Skills placeholder. "Next release" placeholder. Not functional.*
 
 1. Next release badge in the sidebar
 2. Description of what is planned
-
-**What they show.** Two sidebar items carry a "Next release" badge and open a short description of what is coming. **They are not functional**: nothing sends or receives email, and no skill can be created. They correspond to the **Planned, not in the live app** items in Section 10.
 
 ### 3.11 Mobile (390 px)
 
@@ -312,6 +322,8 @@ The console has a left sidebar (a scrolling chip row on a phone): Overview, Tria
 2. Filters in two columns
 3. Urgent group still pinned
 
+At 390 px the split view becomes two tabs (Customer / Vendor) and the console navigation becomes a scrolling chip row; the queue keeps rank, request and the V/E/R scores and drops secondary columns; filters sit in two columns; the detail panel is full width. The page has no horizontal scroll (measured: the document is 390 px wide at a 390 px viewport).
+
 ![Mobile: detail panel](screenshots/annotated/mobile-detail.png)
 
 *Figure 24. Mobile: detail panel. Detail panel full width on mobile (seed data).*
@@ -320,9 +332,9 @@ The console has a left sidebar (a scrolling chip row on a phone): Overview, Tria
 2. "Why this rank"
 3. Decision actions
 
-At 390 px the split view becomes two tabs (Customer / Vendor) and the console navigation becomes a scrolling chip row; the queue keeps rank, request and the V/E/R scores and drops secondary columns; filters sit in two columns; the detail panel is full width. The page has no horizontal scroll (measured: the document is 390 px wide at a 390 px viewport).
-
 ### 3.12 When scoring is unavailable
+
+If scoring is switched off, limited, or not configured, the pipeline says **"Live scoring unavailable right now"**, marks the request as unscored, and shows the same message to the customer. No score is estimated or invented anywhere in the code: a request without a model result has no value, effort, risk or rank. The rest of the seed experience keeps working.
 
 ![Scoring unavailable](screenshots/annotated/scoring-unavailable.png)
 
@@ -331,8 +343,6 @@ At 390 px the split view becomes two tabs (Customer / Vendor) and the console na
 1. "Live scoring unavailable right now": no score is shown or estimated
 2. KB check stage marked failed; later stages stay waiting
 3. Customer side: request saved, unscored, with the same message
-
-If scoring is switched off, limited, or not configured, the pipeline says **"Live scoring unavailable right now"**, marks the request as unscored, and shows the same message to the customer. No score is estimated or invented anywhere in the code: a request without a model result has no value, effort, risk or rank. The rest of the seed experience keeps working.
 
 ## 4. System architecture
 
@@ -398,7 +408,7 @@ The Python engine's committed run embedded at the model's default 3,072 dimensio
 
 * Covered at 768 dimensions: **`req_003` and `req_006`**, the same two as in the committed 3,072-dimension run. They are still the only covered requests.
 * The margin is thin: lowest covered similarity 0.8228, highest not covered 0.8134 (gap 0.0094). `req_003` clears the threshold by 0.0028 and `req_004` misses it by 0.0066.
-* **Caveat.** No Gemini key was available, so this was computed **offline** by truncating the committed 3,072-dimension vectors to their first 768 values (on the assumption that the leading values of this embedding form a usable shorter one; that assumption was not verified against the API). It was not measured against the API's own 768-dimension output; `npm run calibrate-kb` with a key replaces it with live numbers.
+* **Caveat.** No Gemini key was available in the build environment, so this was computed **offline** by truncating the committed 3,072-dimension vectors to their first 768 values, not with the API's own 768-dimension output. The Gemini embeddings documentation (see Section 12) says `gemini-embedding-001` outputs 3,072 dimensions by default, lists 768, 1,536 and 3,072 as recommended output sizes (flexible range 128 to 3,072), and says that for `gemini-embedding-001` any size other than 3,072 must be manually normalised. That makes a 768-dimension stand-in more plausible than it would otherwise be, but it is still a stand-in, and I did not check it against the API. **The offline check did not re-normalise the truncated vectors** (`web/scripts/calibrate-kb.mjs`). Its cosine function divides by both vector lengths, so the similarity values do not depend on vector length and are unaffected by normalisation. The web app likewise does not normalise (`web/shared/engine.ts` divides by both lengths, and the `pgvector` index uses cosine operators), so un-normalised 768-dimension vectors do not change its similarities. `npm run calibrate-kb` with a key gives the live numbers.
 
 ### 5.4 Realtime in Live mode
 
@@ -490,7 +500,7 @@ The same rules as a table (from `supabase/README.md`):
 | vendor_allowlist, scoring_log | none | none | none | all |
 
 * **Vendor** means a signed-in user whose Google-verified email is in `vendor_allowlist`. **Customer** means a user linked to a `customers` row by `contact_email` at first sign-in (`claim_workspace_access()`). Any other Google account is "signed in, not invited": every table returns zero rows and the UI shows the invite-only screen.
-* **Row Level Security is enabled on every table.** `anon` has no table privileges at all, so it gets a permission error, not an empty list.
+* **Row Level Security is enabled on every table.** Supabase describes Row Level Security as granular authorisation rules that run inside the database (Section 12). `anon` has no table privileges at all, so it gets a permission error, not an empty list.
 * **Column-level grants** let a browser change exactly two things: `requests.status` and `customers.tier`, and only a vendor passes the policy.
 
 ### 7.3 Why requests are inserted only by the server
@@ -534,10 +544,10 @@ All figures in this section were **recomputed for this report** directly from `c
 * **The reference ranking is not an independent baseline.** It was drafted with an AI coding assistant from the same rubric and the same 24 requests, and is pending review by the project owner. Agreement with it is not accuracy.
 * **Synthetic data only.** Every customer, request and article was written for this project. Real text is messier, longer and less evenly spread across risk and value; scoring on it is untested. No latency, cost or accuracy figure for live scoring has been measured.
 * **Determinism.** Before commit `9e5cbd1` scores varied between runs. Temperature 0 makes a fresh call expected, not guaranteed, to repeat a cached one; repeated `--fresh` runs were not re-verified bit-for-bit.
-* **The KB threshold margin is thin** (Section 5.3) and the 768-dimension check was done offline.
+* **The KB threshold margin is thin** (Section 5.3) and the 768-dimension check was done offline by truncating the 3,072-dimension vectors; the documentation supports flexible output sizes, which makes this more plausible, but it is not the API's own 768-dimension output.
 * **KB matching is done in function memory.** In Live mode the KB check loads every chunk and compares in code; the HNSW index exists but is not used for this check. That is fine for six articles and will not scale to a large knowledge base without change.
 * **Demo screenshots.** The pipeline screenshots replay a recorded real result for `req_028`, because no model key was available when they were taken; a live call from this environment was not made.
-* **Hosted environment not verified.** The deployed site could not be reached from the build environment, so its configuration (keys, Supabase) is unverified.
+* **Hosted environment not verified by me.** The deployed site could not be reached from the build environment. On 9 Dec 2026 the project owner set the Supabase and Gemini environment variables in Vercel, redeployed production, and reports that live scoring works on the hosted site. This was reported by the owner and was not verified from the build environment.
 * **Single model vendor.** The web API depends on Gemini; there is no fallback provider there.
 
 ## 9. Layer 2: predict before you build (Design, not implemented)
@@ -620,6 +630,7 @@ Enable the Google provider in Supabase Auth and add `https://<your-domain>/?live
 * `cd web && npm test`: 45 passed, 13 skipped. `npm run test:db`: 58 passed.
 * Figures in Section 8 recomputed with a short script over `cache.json`, `labels.json`, `data/` and the engine's own `agent_sort_key`: Pearson -0.913; 17 of 24 disagreements; mean absolute rank difference 3.17; value, effort and risk differences 0.96, 0.71, 0.42.
 * Every screenshot is of a screen that exists in the local production build of this commit; callouts are placed from live element positions.
+* Official documentation: all seven vendor pages I tried to open failed to load from the build environment (two attempts); only the two reviewer-confirmed pages are cited, and they are marked as such in Section 12.
 
 ## 12. Sources and references
 
@@ -631,7 +642,12 @@ Enable the Google provider in Supabase Auth and add `https://<your-domain>/?live
 * Earlier analysis: `docs/kb-threshold-768.md`, the original `docs/verdict-technical-report.md` (version 1)
 * Assets: `docs/screenshots/`, `docs/diagrams/`, `web/scripts/report-screenshots.cjs`
 
-**Official documentation.** The pages for the Gemini API (embeddings, text generation), Supabase (Row Level Security, Auth with Google, `pgvector`), Vercel Functions, and Google's Gmail scope and OAuth consent documentation could not be opened from the build environment (its network allow-list blocks those hosts), so **none are cited**. Statements about those services describe how this repository calls them and are backed by the code and tests listed above; they were not cross-checked against the vendors' documentation.
+**Official documentation.** Two pages are cited. **Neither was opened from the build environment**: its network allow-list blocks the vendor hosts, and a second attempt on 9 Dec 2026 also failed. Both entries rest on the project owner's reviewer.
+
+* **Gemini API, embeddings:** <https://ai.google.dev/gemini-api/docs/embeddings>. Used for Section 5.3: `gemini-embedding-001` outputs 3,072 dimensions by default; 768, 1,536 and 3,072 are the recommended output sizes (flexible range 128 to 3,072); for `gemini-embedding-001` any size other than 3,072 must be manually normalised. *Confirmed by the project owner's reviewer on 9 Dec 2026; not opened from the build environment.*
+* **Supabase, Row Level Security guide:** <https://supabase.com/docs/guides/database/postgres/row-level-security>. Used for Sections 4 and 7: it describes Row Level Security as granular authorisation rules that run inside the database. *Confirmed by the project owner's reviewer on 9 Dec 2026; not opened from the build environment.*
+
+The other official pages I tried (Gemini text generation, Supabase Auth with Google, Supabase `pgvector`, Vercel Functions, Google's Gmail scopes) could not be opened and nobody has confirmed them, so **none of them is cited**. Other statements about those services describe how this repository calls them and are backed by the code and tests listed above; they were not cross-checked against the vendors' documentation.
 
 ---
 
